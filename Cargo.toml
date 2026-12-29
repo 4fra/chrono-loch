@@ -1,0 +1,23 @@
+[package]
+name = "chrono-loch"
+version = "0.1.0"
+edition = "2021"
+description = "Utilitarian math and physics dungeon runner for Xournal++"
+
+[dependencies]
+eframe = "0.31"
+egui_extras = { version = "0.31", features = ["image", "file"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+regex = "1"
+tiny_http = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+rodio = { version = "0.20", default-features = false }
+dirs = "6"
+thiserror = "2"
