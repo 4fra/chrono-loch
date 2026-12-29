@@ -2,6 +2,8 @@ pub mod models;
 pub mod queries;
 pub mod run_queries;
 pub mod schema;
+pub mod v2_models;
+pub mod v2_queries;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

@@ -93,6 +93,50 @@ pub fn migrate(conn: &Connection) -> Result<()> {
             active_curses_json TEXT NOT NULL DEFAULT '[]',
             settings_json TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS lecture_mastery (
+            source_id TEXT PRIMARY KEY,
+            subject_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            mastery_pct INTEGER NOT NULL DEFAULT 0,
+            last_practiced_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS daily_bounties (
+            id TEXT PRIMARY KEY,
+            date_utc TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            label TEXT NOT NULL,
+            progress INTEGER NOT NULL DEFAULT 0,
+            target INTEGER NOT NULL,
+            reward_xp INTEGER NOT NULL DEFAULT 0,
+            reward_gold INTEGER NOT NULL DEFAULT 0,
+            reward_chest TEXT,
+            claimed INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS player_relics (
+            relic_id TEXT PRIMARY KEY,
+            equipped INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS run_bags (
+            run_id TEXT PRIMARY KEY,
+            base_xp INTEGER NOT NULL DEFAULT 0,
+            base_gold INTEGER NOT NULL DEFAULT 0,
+            multiplier REAL NOT NULL DEFAULT 1.0,
+            cashed_out INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS run_telemetry (
+            id TEXT PRIMARY KEY,
+            subject_id TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            grade TEXT NOT NULL,
+            mistake_tag TEXT,
+            source_ids_json TEXT NOT NULL,
+            recorded_at TEXT NOT NULL
+        );
         ",
     )?;
 
