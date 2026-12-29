@@ -64,7 +64,7 @@ pub fn export_handwriting_png(
     let stats = super::inspector::inspect_page_ink(xopp_path, page_number)?;
     if stats.is_empty() {
         return Err(
-            "Pusta strona w zapisanym .xopp (0 pociagniec piorka). Napisz rozwiazanie i zapisz plik (Ctrl+S lub Ctrl+Alt+Enter)."
+            "Blank page in saved .xopp (0 ink strokes). Write your solution and save in Xournal++ (Ctrl+S or Ctrl+Alt+Enter)."
                 .to_string(),
         );
     }

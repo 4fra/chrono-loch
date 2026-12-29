@@ -15,13 +15,13 @@ impl ChronoLochApp {
         let Some((ref run, ref rooms)) = self.active_run else { return };
         let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
         if scoring::is_room_finalized(&room.status) {
-            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
             return;
         }
         let provider = self.profile.settings.vision_provider.clone();
         if provider == "off" {
-            self.feedback = "Vision wylaczone w CFG.".to_string();
+            self.feedback = "Vision is disabled in CFG.".to_string();
             self.feedback_ok = None;
             return;
         }

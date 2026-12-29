@@ -26,7 +26,8 @@ fn validate_task_expr(task: &mut GeneratedTask) {
     if let Ok(res) = sympy_bridge::validate_expr(&task.sympy_expr) {
         if !res.valid {
             // Keep the task playable via manual/vision check instead of aborting the whole run.
-            task.prompt_markdown.push_str("\n[UWAGA: wyrazenie SymPy wymaga weryfikacji recznej/Vision]");
+            task.prompt_markdown
+                .push_str("\n[WARN: SymPy expression requires manual or Vision verification]");
         }
     }
 }
@@ -128,7 +129,7 @@ fn nemesis_to_room(run_id: &str, index: i64, enemy: &NemesisEnemy) -> Room {
         latex_display: enemy.latex_display.clone(),
         sympy_expr: enemy.sympy_expr.clone(),
         expected_units: enemy.expected_units.clone(),
-        hints: vec!["To zadanie juz wczesniej sprawilo Ci problem. Zacznij od wypisania danych.".into()],
+        hints: vec!["This problem defeated you previously. Start by listing known values and relations.".into()],
         solution_steps: enemy.solution_steps.clone(),
         crossroads_options: Vec::new(),
         nemesis_id: Some(enemy.id.clone()),
@@ -191,8 +192,8 @@ pub fn generate_dungeon_run(
         room_index: 2,
         page_number: 2,
         kind: RoomKind::Crossroads,
-        title: "Rozdroze — wybierz sciezke".to_string(),
-        prompt_markdown: "Wybierz 1 z 3 kart w ChronoLoch, aby odblokowac tresc pokoju 02.".to_string(),
+        title: "Crossroads — select path".to_string(),
+        prompt_markdown: "Select 1 of 3 cards in ChronoLoch to unlock Room 02.".to_string(),
         latex_display: String::new(),
         sympy_expr: String::new(),
         expected_units: String::new(),

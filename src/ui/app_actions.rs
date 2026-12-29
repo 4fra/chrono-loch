@@ -66,7 +66,7 @@ impl ChronoLochApp {
         let Some((_, ref rooms)) = self.active_run else { return };
         let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
         if scoring::is_room_finalized(&room.status) {
-            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
             return;
         }
@@ -99,7 +99,7 @@ impl ChronoLochApp {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
         if scoring::is_room_finalized(&room.status) {
-            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
             return;
         }
@@ -122,7 +122,7 @@ impl ChronoLochApp {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
         if scoring::is_room_finalized(&room.status) {
-            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
             return;
         }

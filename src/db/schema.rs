@@ -101,28 +101,20 @@ pub fn migrate(conn: &Connection) -> Result<()> {
 }
 
 fn seed_defaults(conn: &Connection) -> Result<()> {
-    let home = dirs::home_dir().unwrap_or_else(|| std::path::PathBuf::from("/home/fra"));
-    let math_dir = home.join("Dokumenty/Studia/Notatki/01 Semestry/Semestr_1/Matematyka");
-    let phys_dir = home.join("Dokumenty/Studia/Notatki/01 Semestry/Semestr_1/Fizyka");
-
-    conn.execute(
-        "INSERT OR IGNORE INTO subjects (id, name, notebook_id, local_dir) VALUES (?1, ?2, ?3, ?4)",
-        params![
-            "matematyka",
-            "Matematyka",
-            "695cddcf-c63a-44bb-bd6a-5f7ac8c1536c",
-            math_dir.to_string_lossy().to_string()
-        ],
-    )?;
-    conn.execute(
-        "INSERT OR IGNORE INTO subjects (id, name, notebook_id, local_dir) VALUES (?1, ?2, ?3, ?4)",
-        params![
-            "fizyka",
-            "Fizyka",
-            "6b72c07c-bde5-46ab-9a2f-3ec55a2ef63a",
-            phys_dir.to_string_lossy().to_string()
-        ],
-    )?;
+    let existing_subjects: i64 =
+        conn.query_row("SELECT COUNT(*) FROM subjects", [], |row| row.get(0))?;
+    if existing_subjects == 0 {
+        let math_nb = std::env::var("CHRONO_LOCH_MATH_NOTEBOOK").unwrap_or_default();
+        let phys_nb = std::env::var("CHRONO_LOCH_PHYS_NOTEBOOK").unwrap_or_default();
+        conn.execute(
+            "INSERT INTO subjects (id, name, notebook_id, local_dir) VALUES (?1, ?2, ?3, ?4)",
+            params!["math", "Mathematics", math_nb, ""],
+        )?;
+        conn.execute(
+            "INSERT INTO subjects (id, name, notebook_id, local_dir) VALUES (?1, ?2, ?3, ?4)",
+            params!["physics", "Physics", phys_nb, ""],
+        )?;
+    }
 
     let default_profile = PlayerProfile {
         xp: 0,

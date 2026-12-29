@@ -93,8 +93,8 @@ mod tests {
             room_index: 2,
             page_number: 2,
             kind: RoomKind::Miniboss,
-            title: "Calkowanie przez czesci".into(),
-            prompt_markdown: "Oblicz calke".into(),
+            title: "Integration by parts".into(),
+            prompt_markdown: "Evaluate the integral".into(),
             latex_display: r"\int x e^x dx".into(),
             sympy_expr: "x*exp(x) - exp(x)".into(),
             expected_units: String::new(),
@@ -115,13 +115,13 @@ mod tests {
     fn promotes_and_scales_nemesis_intervals() {
         let now = Utc::now();
         let room = sample_room();
-        let n1 = promote_room_to_nemesis("matematyka", &room, None, now);
+        let n1 = promote_room_to_nemesis("math", &room, None, now);
         assert_eq!(n1.tier, 1);
         assert!(n1.rpg_name.starts_with("NEMESIS-I //"));
         assert!(pick_due_nemesis(std::slice::from_ref(&n1), now).is_none());
         assert!(pick_due_nemesis(std::slice::from_ref(&n1), now + Duration::days(3)).is_some());
 
-        let n2 = promote_room_to_nemesis("matematyka", &room, Some(&n1), now);
+        let n2 = promote_room_to_nemesis("math", &room, Some(&n1), now);
         assert_eq!(n2.tier, 2);
         assert_eq!(n2.losses, 2);
     }

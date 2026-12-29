@@ -76,9 +76,9 @@ pub fn charge_hint(profile: &mut PlayerProfile, hp_current: &mut i64) -> &'stati
 
 pub fn curse_label_for_tag(tag: &str) -> Option<&'static str> {
     match tag {
-        "sign_error" => Some("KLATWA: ZGUBIONY MINUS"),
-        "missing_units" | "wrong_units" => Some("KLATWA: BRAK JEDNOSTEK"),
-        "algebra_slip" => Some("KLATWA: POSLIZG ALGEBRAICZNY"),
+        "sign_error" => Some("CURSE: SIGN ERROR"),
+        "missing_units" | "wrong_units" => Some("CURSE: MISSING UNITS"),
+        "algebra_slip" => Some("CURSE: ALGEBRA SLIP"),
         _ => None,
     }
 }

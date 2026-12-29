@@ -57,7 +57,7 @@ pub fn build_xopp_xml(pages: &[XoppPageSpec], orientation: XoppOrientation) -> R
             "<image left=\"{left:.2}\" top=\"{margin_top:.2}\" right=\"{right:.2}\" bottom=\"{bottom:.2}\">{b64}</image>\n"
         ));
         xml.push_str("</layer>\n");
-        xml.push_str("<layer name=\"Rozwiazanie\"/>\n");
+        xml.push_str("<layer name=\"Solution\"/>\n");
         xml.push_str("</page>\n");
     }
 
@@ -107,7 +107,7 @@ mod tests {
         assert!(xml.contains("width=\"841.889764\" height=\"595.275591\""));
         assert!(xml.contains("<background type=\"solid\" color=\"#000000ff\" style=\"graph\"/>"));
         assert!(xml.contains("<layer name=\"Quest Card\">"));
-        assert!(xml.contains("<layer name=\"Rozwiazanie\"/>"));
+        assert!(xml.contains("<layer name=\"Solution\"/>"));
         assert!(xml.contains("<image left="));
 
         let _ = fs::remove_dir_all(&dir);

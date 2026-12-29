@@ -46,7 +46,10 @@ fn parse_score(title: &str, today: NaiveDate) -> (Option<NaiveDate>, Option<u32>
     let re_iso = Regex::new(r"(\d{4})-(\d{2})-(\d{2})").unwrap();
     let re_compact = Regex::new(r"(20\d{2})(\d{2})(\d{2})").unwrap();
     let re_dm = Regex::new(r"(\d{1,2})\.(\d{2})(?:\b|$)").unwrap();
-    let re_lec = Regex::new(r"(?:wyk[łl]ad|cwiczenia|ćwiczenia)\s+(\d+)(?:\s*i\s*(\d+))?").unwrap();
+    let re_lec = Regex::new(
+        r"(?:lecture|exercise|lab|tutorial|wyk[łl]ad|cwiczenia|ćwiczenia)\s+(\d+)(?:\s*(?:and|&|i)\s*(\d+))?",
+    )
+    .unwrap();
 
     let mut date: Option<NaiveDate> = None;
     if let Some(c) = re_iso.captures(&lower) {
@@ -76,9 +79,16 @@ fn parse_score(title: &str, today: NaiveDate) -> (Option<NaiveDate>, Option<u32>
         .map(|d| (d.num_days_from_ce() as i64) * 1000)
         .unwrap_or(0);
     let lec_score = lec_num.map(|n| n as i64 * 10).unwrap_or(0);
-    let kind_bonus = if lower.contains("wykład") || lower.contains("wyklad") {
+    let kind_bonus = if lower.contains("lecture")
+        || lower.contains("wykład")
+        || lower.contains("wyklad")
+    {
         5
-    } else if lower.contains("ćwiczenia") || lower.contains("cwiczenia") {
+    } else if lower.contains("exercise")
+        || lower.contains("tutorial")
+        || lower.contains("ćwiczenia")
+        || lower.contains("cwiczenia")
+    {
         4
     } else {
         0
@@ -140,27 +150,27 @@ mod tests {
     }
 
     #[test]
-    fn ranks_real_notebooklm_titles_chronologically_and_deduplicates() {
+    fn ranks_sources_chronologically_and_deduplicates() {
         let today = NaiveDate::from_ymd_opt(2026, 12, 29).unwrap();
         let input = vec![
             src("1", "2026-10-06-Note-15-49.pdf", 2),
             src("2", "2026-10-06-Note-15-49.pdf", 2),
-            src("3", "wykład 11 – 18.12 (nagranie)", 2),
-            src("4", "wykład 2 matematyka.m4a", 2),
-            src("5", "wykład 9 – 04.12 (nagranie)", 2),
-            src("6", "ćwiczenia 8 – 21.12 (nagranie)", 2),
+            src("3", "Lecture 11 - 18.12 (recording)", 2),
+            src("4", "Lecture 2 math.m4a", 2),
+            src("5", "Lecture 9 - 04.12 (recording)", 2),
+            src("6", "Exercise 8 - 21.12 (recording)", 2),
             src("7", "2026-12-21-Note-08-38.pdf", 2),
-            src("8", "wykład 12 – 28.12 (failed)", 3),
-            src("9", "20261015_P2ETARDA_Fizyka_Dynamika_Tarcie.pdf", 2),
-            src("10", "wymierne.pdf", 2),
+            src("8", "Lecture 12 - 28.12 (failed)", 3),
+            src("9", "20261015_Physics_Dynamics_Friction.pdf", 2),
+            src("10", "rationals.pdf", 2),
         ];
 
         let top = rank_latest_sources_at(&input, 6, today);
         assert_eq!(top.len(), 6);
         assert!(top[0].title.contains("21.12") || top[0].title.contains("2026-12-21"));
         assert!(top[1].title.contains("21.12") || top[1].title.contains("2026-12-21"));
-        assert_eq!(top[2].title, "wykład 11 – 18.12 (nagranie)");
-        assert_eq!(top[3].title, "wykład 9 – 04.12 (nagranie)");
+        assert_eq!(top[2].title, "Lecture 11 - 18.12 (recording)");
+        assert_eq!(top[3].title, "Lecture 9 - 04.12 (recording)");
         // Failed source (status 3) and duplicate must not appear.
         assert!(!top.iter().any(|s| s.id == "8"));
         let dup_count = rank_latest_sources_at(&input, 20, today)

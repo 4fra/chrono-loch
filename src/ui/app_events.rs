@@ -82,7 +82,7 @@ impl ChronoLochApp {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) else { return };
         if scoring::is_room_finalized(&room.status) {
-            self.feedback = "Pokoj juz zamkniety — nagroda zostala juz przyznana. Przejdz do NEXT ROOM.".to_string();
+            self.feedback = "Room already closed — reward already granted. Proceed to NEXT ROOM.".to_string();
             self.feedback_ok = None;
             return;
         }

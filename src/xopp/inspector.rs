@@ -118,7 +118,7 @@ mod tests {
         let blank = dir.join("blank.xopp");
         write_gz(
             &blank,
-            r##"<?xml version="1.0"?><xournal fileversion="4"><page width="841" height="595"><background type="solid" color="#000000ff" style="graph"/><layer name="Quest Card"><image left="0" top="0" right="10" bottom="10">AAA</image></layer><layer name="Rozwiazanie"/></page></xournal>"##,
+            r##"<?xml version="1.0"?><xournal fileversion="4"><page width="841" height="595"><background type="solid" color="#000000ff" style="graph"/><layer name="Quest Card"><image left="0" top="0" right="10" bottom="10">AAA</image></layer><layer name="Solution"/></page></xournal>"##,
         );
         let stats = inspect_page_ink(&blank, 1).unwrap();
         assert!(stats.is_empty());
@@ -126,7 +126,7 @@ mod tests {
         let filled = dir.join("filled.xopp");
         write_gz(
             &filled,
-            r##"<?xml version="1.0"?><xournal fileversion="4"><page width="841" height="595"><background type="solid" color="#000000ff" style="graph"/><layer name="Quest Card"><image left="0" top="0" right="10" bottom="10">AAA</image></layer><layer name="Rozwiazanie"><stroke tool="pen" color="#ffffffff" width="1.4">10 20 30 40 50 60 70 80</stroke></layer></page></xournal>"##,
+            r##"<?xml version="1.0"?><xournal fileversion="4"><page width="841" height="595"><background type="solid" color="#000000ff" style="graph"/><layer name="Quest Card"><image left="0" top="0" right="10" bottom="10">AAA</image></layer><layer name="Solution"><stroke tool="pen" color="#ffffffff" width="1.4">10 20 30 40 50 60 70 80</stroke></layer></page></xournal>"##,
         );
         let fstats = inspect_page_ink(&filled, 1).unwrap();
         assert_eq!(fstats.stroke_count, 1);

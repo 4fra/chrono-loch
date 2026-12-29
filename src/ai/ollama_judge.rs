@@ -61,9 +61,9 @@ fn merge_with_sympy(
     if !verdict.has_handwriting || ans.is_empty() {
         let note = verdict.transcribed_work.trim();
         let feedback = if note.is_empty() {
-            "Nie wykryto czytelnego wyniku koncowego na stronie (Blind OCR).".to_string()
+            "No readable final answer detected on page (Blind OCR).".to_string()
         } else {
-            format!("Brak czytelnego wyniku koncowego (OCR: {note}).")
+            format!("No readable final answer found (OCR: {note}).")
         };
         return JudgeResult {
             grade: "FAIL".to_string(),
@@ -85,7 +85,7 @@ fn merge_with_sympy(
         return JudgeResult {
             grade: "FAIL".to_string(),
             is_correct: false,
-            feedback: format!("OCR odczytal '{combined}', ale zadanie nie ma wzorca SymPy."),
+            feedback: format!("OCR read '{combined}', but this room has no SymPy reference expression."),
             mistake_tag: None,
             source: format!("OLLAMA/{model}+BLIND_OCR"),
         };
@@ -97,7 +97,7 @@ fn merge_with_sympy(
             let work_note = if verdict.transcribed_work.trim().is_empty() {
                 String::new()
             } else {
-                format!(" | Zapis: {}", verdict.transcribed_work.trim())
+                format!(" | Work: {}", verdict.transcribed_work.trim())
             };
             JudgeResult {
                 grade,
@@ -111,7 +111,7 @@ fn merge_with_sympy(
             grade: "FAIL".to_string(),
             is_correct: false,
             feedback: format!(
-                "OCR: {combined} | Blad SymPy: {}",
+                "OCR: {combined} | SymPy error: {}",
                 sym.error.unwrap_or_else(|| "unknown".into())
             ),
             mistake_tag: None,
@@ -120,7 +120,7 @@ fn merge_with_sympy(
         Err(e) => JudgeResult {
             grade: "FAIL".to_string(),
             is_correct: false,
-            feedback: format!("OCR: {combined} | Nie udalo sie uruchomic SymPy: {e}"),
+            feedback: format!("OCR: {combined} | Failed to run SymPy: {e}"),
             mistake_tag: None,
             source: format!("OLLAMA/{model}+SYMPY"),
         },
@@ -142,12 +142,12 @@ pub fn judge_tier2_ollama(req: &OllamaJudgeRequest<'_>) -> Result<JudgeResult, S
     let png_bytes = fs::read(req.png_path).map_err(|e| format!("failed reading page PNG: {e}"))?;
     let b64 = STANDARD.encode(png_bytes);
 
-    let instruction = "Ten obrazek zawiera WYLACZNIE odreczne pismo ucznia na czarnej siatce (bez tresci zadania).\n\
-         NIE rozwiazuj zadnego zadania i NIE zgaduj wyniku.\n\
-         Przepisz wylacznie to, co FAKTYCZNIE widac na obrazku.\n\
-         Jesli obrazek jest pusty lub nie ma wyraznie zapisanego wyniku koncowego, ustaw has_handwriting=false oraz extracted_answer=\"\".\n\
-         Zwroc wylacznie czysty JSON:\n\
-         {\"has_handwriting\":true/false,\"transcribed_work\":\"krotko co widac na kartce\",\"extracted_answer\":\"sam wynik koncowy w skladni SymPy np. 10, x**2/2, -cos(x), albo ''\",\"extracted_units\":\"zapisana jednostka SI np. m/s^2 albo ''\"}";
+    let instruction = "This image contains ONLY the student's handwriting on a black grid (no problem statement).\n\
+         Do NOT solve any problem and do NOT guess the answer.\n\
+         Transcribe strictly what is visibly written on the page.\n\
+         If the page is blank or lacks a clearly written final answer, set has_handwriting=false and extracted_answer=\"\".\n\
+         Return ONLY pure JSON:\n\
+         {\"has_handwriting\":true/false,\"transcribed_work\":\"brief description of visible writing\",\"extracted_answer\":\"final answer only in SymPy syntax e.g. 10, x**2/2, -cos(x), or ''\",\"extracted_units\":\"written SI unit e.g. m/s^2 or ''\"}";
 
     let url = format!("{}/api/chat", req.ollama_url.trim_end_matches('/'));
     let body = serde_json::json!({
@@ -225,7 +225,7 @@ mod tests {
 
         let empty_ans = OllamaOcrVerdict {
             has_handwriting: true,
-            transcribed_work: "tylko bazgroly".into(),
+            transcribed_work: "random scribbles only".into(),
             extracted_answer: String::new(),
             extracted_units: String::new(),
         };

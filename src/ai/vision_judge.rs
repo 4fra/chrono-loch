@@ -24,7 +24,8 @@ struct GeminiVisionJson {
     has_handwriting: bool,
     grade: String,
     is_correct: bool,
-    feedback_pl: String,
+    #[serde(alias = "feedback_pl")]
+    feedback: String,
     detected_mistake_tag: Option<String>,
 }
 
@@ -76,19 +77,19 @@ pub fn judge_tier2_gemini(
 ) -> Result<JudgeResult, String> {
     let key = api_key.trim();
     if key.is_empty() {
-        return Err("Brak klucza Gemini API w zakladce CFG.".to_string());
+        return Err("Missing Gemini API key in CFG.".to_string());
     }
     let png_bytes = fs::read(png_path).map_err(|e| format!("failed reading page PNG: {e}"))?;
     let b64 = STANDARD.encode(png_bytes);
 
     let instruction = format!(
-        "Obrazek zawiera WYLACZNIE odreczne pismo ucznia na czarnej siatce.\n\
-         Jesli kartka jest pusta lub nie ma zapisanego rozwiazania, zwroc has_handwriting=false, is_correct=false, grade=\"FAIL\".\n\
-         Tresc zadania: {prompt_markdown}\n\
-         Poprawny wynik symboliczny: {expected_expr}\n\
-         Kroki wzorcowe: {}\n\
-         Zwroc wylacznie JSON:\n\
-         {{\"has_handwriting\":true/false,\"grade\":\"S|A|B|C|FAIL\",\"is_correct\":true/false,\"feedback_pl\":\"zwiezla ocena po polsku\",\"detected_mistake_tag\":null|\"sign_error\"|\"missing_units\"|\"algebra_slip\"|\"concept_error\"}}",
+        "This image contains ONLY the student's handwriting on a black grid.\n\
+         If the page is blank or lacks a written solution, return has_handwriting=false, is_correct=false, grade=\"FAIL\".\n\
+         Problem statement: {prompt_markdown}\n\
+         Expected symbolic result: {expected_expr}\n\
+         Reference steps: {}\n\
+         Return ONLY pure JSON:\n\
+         {{\"has_handwriting\":true/false,\"grade\":\"S|A|B|C|FAIL\",\"is_correct\":true/false,\"feedback\":\"concise English feedback\",\"detected_mistake_tag\":null|\"sign_error\"|\"missing_units\"|\"algebra_slip\"|\"concept_error\"}}",
         solution_steps.join(" | ")
     );
 
@@ -132,7 +133,7 @@ pub fn judge_tier2_gemini(
         return Ok(JudgeResult {
             grade: "FAIL".to_string(),
             is_correct: false,
-            feedback: "Nie wykryto odrecznego rozwiazania na stronie.".to_string(),
+            feedback: "No handwritten solution detected on page.".to_string(),
             mistake_tag: None,
             source: "GEMINI_VISION".to_string(),
         });
@@ -141,7 +142,7 @@ pub fn judge_tier2_gemini(
     Ok(JudgeResult {
         grade: parsed.grade.to_uppercase(),
         is_correct: parsed.is_correct,
-        feedback: parsed.feedback_pl,
+        feedback: parsed.feedback,
         mistake_tag: parsed.detected_mistake_tag,
         source: "GEMINI_VISION".to_string(),
     })

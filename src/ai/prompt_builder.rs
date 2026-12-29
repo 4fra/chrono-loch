@@ -33,26 +33,26 @@ pub struct GeneratedRunPayload {
 
 pub fn build_run_prompt(subject_name: &str, floor: i64, has_due_nemesis: bool) -> String {
     let miniboss_note = if has_due_nemesis {
-        "Pole miniboss wygeneruj awaryjnie jako proste zadanie rezerwowe."
+        "Generate miniboss as a simple fallback problem."
     } else {
-        "Pole miniboss ma byc wymagajacym zadaniem z wykladu (ok. 8 minut)."
+        "Generate miniboss as a challenging lecture synthesis problem (~8 minutes)."
     };
 
     format!(
-        r#"Jestes generatorem zadan z przedmiotu "{subject_name}" (Pietro {floor}) opartym wylacznie na wybranych zrodlach z ostatnich wykladow i cwiczen.
-Wygeneruj krotki zestaw roguelike w czystym JSON (bez komentarzy, bez dodatkowego tekstu poza blokiem JSON).
-Jezyk tresci, podpowiedzi i krokow: polski.
+        r#"You are a problem generator for "{subject_name}" (Floor {floor}) grounded strictly in the selected recent lecture and exercise sources.
+Generate a short roguelike dungeon set as pure JSON (no prose, no comments outside the JSON object).
+Write all problem text, hints, and solution steps in clear English.
 {miniboss_note}
 
-Wymagania dla kazdego zadania:
-- "sympy_expr": pojedyncze wyrazenie matematyczne lub liczba parsowalna przez SymPy (uzyj *, **, sqrt, sin, cos, exp, log, pi; bez jednostek i bez znaku '=').
-- "expected_units": dla fizyki krotka jednostka SI (np. "m/s^2", "N", "J"), dla matematyki "".
-- "latex_display": czytelny wzor LaTeX (bez $$, bez environment matrix). NIE powtarzaj tego samego wzoru wewnatrz "prompt_markdown".
-- "prompt_markdown": krotki tekst po polsku; jesli uzywasz pojedynczych zmiennych lub wzorow inline, zapisz je jako $...$ zamiast \(...\).
-- "hints": dokladnie 3 krotkie wskazowki od najslabszej do najmocniejszej (bez podawania gotowego wyniku).
-- "solution_steps": 3-5 zwiezlych krokow rozwiazania.
+Requirements for every task:
+- "sympy_expr": a single SymPy-parseable mathematical expression or number (use *, **, sqrt, sin, cos, exp, log, pi; no units, no '=').
+- "expected_units": short SI unit string for physics (e.g. "m/s^2", "N", "J"), or "" for math.
+- "latex_display": clean LaTeX formula (no $$, no matrix environment). Do NOT repeat this formula inside "prompt_markdown".
+- "prompt_markdown": concise English prompt; use $...$ for any inline variables or short math instead of \(...\).
+- "hints": exactly 3 progressive hints from weakest to strongest (never reveal the final answer).
+- "solution_steps": 3-5 concise solution steps.
 
-Zwroc dokladnie taka strukture JSON:
+Return exactly this JSON structure:
 {{
   "warmup": {{
     "kind": "warmup",
@@ -78,8 +78,8 @@ Zwroc dokladnie taka strukture JSON:
 
 pub fn build_disarm_prompt(subject_name: &str) -> String {
     format!(
-        r#"Wygeneruj JEDNO krotkie 3-minutowe zadanie rozbrajajace skrzynie z przedmiotu "{subject_name}" na podstawie wybranych zrodel.
-Zwroc wylacznie czysty JSON:
+        r#"Generate ONE short 3-minute chest-disarm problem for "{subject_name}" strictly from the selected sources.
+Write all text in English. Return ONLY pure JSON:
 {{
   "kind": "disarm",
   "title": "...",
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn extracts_json_from_markdown_fence() {
-        let raw = "Oto zadania:\n```json\n{\"kind\":\"disarm\",\"title\":\"T\",\"prompt_markdown\":\"P\",\"latex_display\":\"x\",\"sympy_expr\":\"2\"}\n```\nPowodzenia!";
+        let raw = "Tasks:\n```json\n{\"kind\":\"disarm\",\"title\":\"T\",\"prompt_markdown\":\"P\",\"latex_display\":\"x\",\"sympy_expr\":\"2\"}\n```\nDone!";
         let block = extract_json_block(raw).unwrap();
         let parsed: GeneratedTask = serde_json::from_str(&block).unwrap();
         assert_eq!(parsed.kind, "disarm");
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn extracts_json_from_surrounding_prose() {
-        let raw = "Wynik: {\"a\": 1, \"b\": {\"c\": 2}} koniec.";
+        let raw = "Result: {\"a\": 1, \"b\": {\"c\": 2}} end.";
         assert_eq!(
             extract_json_block(raw).unwrap(),
             "{\"a\": 1, \"b\": {\"c\": 2}}"

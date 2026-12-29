@@ -101,8 +101,8 @@ mod tests {
 
     fn subject() -> Subject {
         Subject {
-            id: "fizyka".into(),
-            name: "Fizyka".into(),
+            id: "physics".into(),
+            name: "Physics".into(),
             notebook_id: "nb".into(),
             local_dir: "/tmp".into(),
             current_floor: 1,
@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn chest_disarm_unlocks_immediately() {
         let now = Utc::now();
-        let mut c = build_chest("fizyka", ChestRarity::Gold, now);
+        let mut c = build_chest("physics", ChestRarity::Gold, now);
         assert!(chest_remaining_sec(&c, now) > 11 * 3600);
         c.disarmed = true;
         assert_eq!(chest_remaining_sec(&c, now), 0);

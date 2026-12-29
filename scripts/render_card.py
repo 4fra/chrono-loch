@@ -113,7 +113,7 @@ def _draw_safe_line(
 def render_card(payload: dict[str, Any]) -> dict[str, int]:
     room_label = str(payload.get("room_label", "ROOM 01/04"))
     kind = str(payload.get("kind", "WARMUP")).upper()
-    title = str(payload.get("title", "Zadanie"))
+    title = str(payload.get("title", "Task"))
     limit_str = str(payload.get("limit_str", "LIMIT 05:00"))
     reward_str = str(payload.get("reward_str", "REWARD 40 XP"))
     latex_lines = [str(x) for x in payload.get("latex_lines", []) if str(x).strip()]

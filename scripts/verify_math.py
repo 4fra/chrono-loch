@@ -121,7 +121,7 @@ def handle_check(payload: dict[str, Any]) -> dict[str, Any]:
             "ok": True,
             "is_correct": False,
             "mistake_tag": "syntax_error",
-            "feedback": f"Blad parsowania wyrazenia: {exc}",
+            "feedback": f"Expression parse error: {exc}",
         }
 
     unit_ok = True
@@ -153,7 +153,7 @@ def handle_check(payload: dict[str, Any]) -> dict[str, Any]:
             "ok": True,
             "is_correct": False,
             "mistake_tag": "eval_error",
-            "feedback": f"Nie udalo sie porownac wyrazen: {exc}",
+            "feedback": f"Failed to compare expressions: {exc}",
         }
 
     if diff_zero and unit_ok:
@@ -161,14 +161,14 @@ def handle_check(payload: dict[str, Any]) -> dict[str, Any]:
             "ok": True,
             "is_correct": True,
             "mistake_tag": None,
-            "feedback": "OK: wynik zgodny symbolicznie/numerycznie.",
+            "feedback": "OK: symbolically/numerically verified.",
         }
     if diff_zero and not unit_ok:
         tag = "missing_units" if not user_unit_str else "wrong_units"
         msg = (
-            f"Wartosc poprawna, ale brakuje jednostki ({expected_units})."
+            f"Value is correct, but units are missing ({expected_units})."
             if not user_unit_str
-            else f"Wartosc poprawna, ale bledna jednostka '{user_unit_str}' (oczekiwano {expected_units})."
+            else f"Value is correct, but wrong units '{user_unit_str}' (expected {expected_units})."
         )
         return {"ok": True, "is_correct": False, "mistake_tag": tag, "feedback": msg}
     if sign_flipped:
@@ -176,13 +176,13 @@ def handle_check(payload: dict[str, Any]) -> dict[str, Any]:
             "ok": True,
             "is_correct": False,
             "mistake_tag": "sign_error",
-            "feedback": "Bledny znak: wynik ma przeciwny znak do oczekiwanego.",
+            "feedback": "Sign error: opposite sign to expected.",
         }
     return {
         "ok": True,
         "is_correct": False,
         "mistake_tag": "value_mismatch",
-        "feedback": "Wynik niezgodny z wartoscia oczekiwana.",
+        "feedback": "Value does not match expected result.",
     }
 
 

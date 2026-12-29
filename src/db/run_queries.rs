@@ -146,12 +146,12 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         let subjects = db.list_subjects().unwrap();
         assert_eq!(subjects.len(), 2);
-        assert_eq!(subjects[0].id, "fizyka");
-        assert_eq!(subjects[1].id, "matematyka");
+        assert_eq!(subjects[0].id, "math");
+        assert_eq!(subjects[1].id, "physics");
 
         let run = Run {
             id: "r1".into(),
-            subject_id: "matematyka".into(),
+            subject_id: "math".into(),
             floor_number: 1,
             mode: RunMode::Campaign,
             xopp_path: "/tmp/test.xopp".into(),
@@ -172,11 +172,11 @@ mod tests {
             page_number: 1,
             kind: RoomKind::Warmup,
             title: "Test".into(),
-            prompt_markdown: "Oblicz 2+2".into(),
+            prompt_markdown: "Compute 2+2".into(),
             latex_display: "2+2".into(),
             sympy_expr: "4".into(),
             expected_units: String::new(),
-            hints: vec!["Dodaj".into()],
+            hints: vec!["Add".into()],
             solution_steps: vec!["4".into()],
             crossroads_options: vec![],
             nemesis_id: None,

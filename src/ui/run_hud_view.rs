@@ -106,9 +106,9 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
             let resp = ui.add(
                 egui::TextEdit::singleline(inp.answer_input)
                     .hint_text(if inp.room.expected_units.is_empty() {
-                        "np. x^2/2"
+                        "e.g. x^2/2"
                     } else {
-                        "np. 9.81 m/s^2"
+                        "e.g. 9.81 m/s^2"
                     })
                     .desired_width(input_w)
                     .font(egui::TextStyle::Monospace),
