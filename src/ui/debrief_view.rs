@@ -65,6 +65,18 @@ pub fn render_debrief(ui: &mut egui::Ui, d: &DebriefSummary) -> bool {
         }
         ui.colored_label(
             TEXT_MUTED,
+            egui::RichText::new(format!("HEAT PACTS:     {}", d.pact_summary)).monospace(),
+        );
+        ui.colored_label(
+            AMBER,
+            egui::RichText::new(format!("DAILY STREAK:   {:02}D", d.streak_days)).monospace(),
+        );
+        ui.colored_label(
+            TEXT_MUTED,
+            egui::RichText::new(format!("OBSIDIAN EXP:   {}", d.obsidian_export_note)).monospace(),
+        );
+        ui.colored_label(
+            TEXT_MUTED,
             egui::RichText::new(format!("NLM SYNC:       {}", d.nlm_sync_note)).monospace(),
         );
 

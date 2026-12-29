@@ -45,6 +45,8 @@ pub fn room_reward(kind: RoomKind, grade: &str, combo: i64, curse_count: usize) 
         RoomKind::Boss => (160, 100),
         RoomKind::Disarm => (35, 25),
         RoomKind::Spark => (25, 15),
+        RoomKind::Drill => (55, 35),
+        RoomKind::Exam => (90, 60),
         RoomKind::Crossroads => (50, 25),
     };
     let grade_mult = match grade {

@@ -108,6 +108,8 @@ impl ChronoLochApp {
                 self.owned_relics = self.db.list_owned_relics().unwrap_or_default();
                 self.status_line = format!("OK // {} {}", id.to_uppercase(), if !cur { "EQUIPPED" } else { "UNEQUIPPED" });
             }
+            ShopAction::BuyConsumable(id) => self.handle_buy_consumable(&id),
+            ShopAction::BuyStreakFreeze => self.handle_buy_streak_freeze(),
         }
     }
 
@@ -148,8 +150,8 @@ impl ChronoLochApp {
             let _ = self.db.upsert_chest(&c);
             self.chests = self.db.list_chests(false).unwrap_or_default();
         }
-        let xp = mod_xp + bonus_xp;
-        let gold = mod_gold + bonus_gold;
+        let room_id = self.active_run.as_ref().and_then(|(_, rs)| rs.get(self.current_room_idx)).map(|r| r.id.clone()).unwrap_or_default();
+        let (xp, gold) = self.on_v3_room_cleared(&room_id, mod_xp + bonus_xp, mod_gold + bonus_gold);
 
         let mut run_bag = self.db.get_run_bag(&ev.run_id).ok().flatten().unwrap_or_else(|| bag::new_bag(&ev.run_id));
         bag::add_room_loot(&mut run_bag, xp, gold, ev.cleared_count);
@@ -249,27 +251,27 @@ impl ChronoLochApp {
             }
         }
 
+        if run.mode == RunMode::Exam && !shield_broken && rooms.iter().filter(|r| r.status == "cleared").count() >= 4 {
+            let chest = cooldowns::build_chest(&run.subject_id, ChestRarity::Gold, now);
+            let _ = self.db.upsert_chest(&chest);
+            dropped_chest = Some("GOLD CHEST (EXAM)".to_string());
+        }
         let cue = if leveled_up { SoundCue::LevelUp } else if cashed_out { SoundCue::CashOut } else { SoundCue::Lock };
         audio::play_cue(cue, self.profile.settings.muted);
-        self.debrief = Some(DebriefSummary {
-            subject_name: subj_name,
-            mode_label: run.mode.as_str().to_string(),
-            rooms_cleared: rooms.iter().filter(|r| r.status == "cleared").count(),
-            total_rooms: rooms.len(),
-            base_xp: run_bag.base_xp,
-            base_gold: run_bag.base_gold,
-            multiplier: run_bag.multiplier,
-            final_xp,
-            final_gold,
-            shield_broken,
-            leveled_up,
-            new_level: self.profile.level,
-            dropped_chest,
-            gate_lock_hours,
-            nlm_sync_note: "SYNCING IN BACKGROUND...".to_string(),
-        });
+        let pact_summary = crate::game::pacts::summary_label(&self.v3.active_run_pacts);
+        let mut summary = DebriefSummary {
+            subject_name: subj_name, mode_label: run.mode.as_str().to_string(),
+            rooms_cleared: rooms.iter().filter(|r| r.status == "cleared").count(), total_rooms: rooms.len(),
+            base_xp: run_bag.base_xp, base_gold: run_bag.base_gold, multiplier: run_bag.multiplier,
+            final_xp, final_gold, shield_broken, leveled_up, new_level: self.profile.level,
+            dropped_chest, gate_lock_hours, nlm_sync_note: "SYNCING IN BACKGROUND...".to_string(),
+            obsidian_export_note: String::new(), pact_summary, streak_days: self.v3.streak.current_days,
+        };
+        summary.obsidian_export_note = self.export_v3_obsidian(&run, &rooms, &summary);
+        self.debrief = Some(summary);
         self.reload_meta();
         self.reload_v2_state();
+        self.reload_v3_state();
         self.tab = Tab::Debrief;
         self.trigger_sync_nlm(ctx);
     }

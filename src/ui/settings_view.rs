@@ -7,6 +7,7 @@ pub enum SettingsAction {
     SaveSettings,
     SaveSubject { id: String, notebook_id: String, local_dir: String },
     InstallPlugin,
+    InstallDesktop,
 }
 
 pub fn render_settings(
@@ -68,6 +69,10 @@ pub fn render_settings(
             );
             ui.end_row();
 
+            ui.monospace("OBSIDIAN VAULT DIR (OPT.):");
+            ui.add(egui::TextEdit::singleline(&mut settings.obsidian_vault_dir).desired_width(460.0));
+            ui.end_row();
+
             ui.monospace("MUTE AUDIO:");
             ui.checkbox(&mut settings.muted, "Disable procedural terminal cues");
             ui.end_row();
@@ -80,6 +85,9 @@ pub fn render_settings(
             }
             if ui.button("INSTALL XOPP PLUGIN").clicked() {
                 action = Some(SettingsAction::InstallPlugin);
+            }
+            if ui.button("INSTALL DESKTOP APP").clicked() {
+                action = Some(SettingsAction::InstallDesktop);
             }
             ui.colored_label(
                 TEXT_MUTED,

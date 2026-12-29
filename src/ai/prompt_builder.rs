@@ -165,6 +165,8 @@ pub fn parse_kind(raw: &str) -> RoomKind {
         "boss" => RoomKind::Boss,
         "disarm" => RoomKind::Disarm,
         "spark" => RoomKind::Spark,
+        "drill" => RoomKind::Drill,
+        "exam" => RoomKind::Exam,
         _ => RoomKind::Warmup,
     }
 }

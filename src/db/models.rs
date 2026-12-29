@@ -14,29 +14,20 @@ pub struct Subject {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum RunMode {
-    Campaign,
-    Arena,
-    Disarm,
-    Spark,
-}
+pub enum RunMode { Campaign, Arena, Disarm, Spark, Drill, Exam }
 
 impl RunMode {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::Campaign => "campaign",
-            Self::Arena => "arena",
-            Self::Disarm => "disarm",
-            Self::Spark => "spark",
+            Self::Campaign => "campaign", Self::Arena => "arena", Self::Disarm => "disarm",
+            Self::Spark => "spark", Self::Drill => "drill", Self::Exam => "exam",
         }
     }
 
     pub fn parse(s: &str) -> Self {
         match s {
-            "arena" => Self::Arena,
-            "disarm" => Self::Disarm,
-            "spark" => Self::Spark,
-            _ => Self::Campaign,
+            "arena" => Self::Arena, "disarm" => Self::Disarm, "spark" => Self::Spark,
+            "drill" => Self::Drill, "exam" => Self::Exam, _ => Self::Campaign,
         }
     }
 }
@@ -62,62 +53,34 @@ pub struct Run {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum RoomKind {
-    Warmup,
-    Crossroads,
-    Sprint,
-    Altar,
-    Mystery,
-    Nemesis,
-    Miniboss,
-    Boss,
-    Disarm,
-    Spark,
+    Warmup, Crossroads, Sprint, Altar, Mystery, Nemesis, Miniboss, Boss, Disarm, Spark, Drill, Exam,
 }
 
 impl RoomKind {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::Warmup => "warmup",
-            Self::Crossroads => "crossroads",
-            Self::Sprint => "sprint",
-            Self::Altar => "altar",
-            Self::Mystery => "mystery",
-            Self::Nemesis => "nemesis",
-            Self::Miniboss => "miniboss",
-            Self::Boss => "boss",
-            Self::Disarm => "disarm",
-            Self::Spark => "spark",
+            Self::Warmup => "warmup", Self::Crossroads => "crossroads", Self::Sprint => "sprint",
+            Self::Altar => "altar", Self::Mystery => "mystery", Self::Nemesis => "nemesis",
+            Self::Miniboss => "miniboss", Self::Boss => "boss", Self::Disarm => "disarm",
+            Self::Spark => "spark", Self::Drill => "drill", Self::Exam => "exam",
         }
     }
 
     pub fn parse(s: &str) -> Self {
         match s {
-            "warmup" => Self::Warmup,
-            "crossroads" => Self::Crossroads,
-            "sprint" => Self::Sprint,
-            "altar" => Self::Altar,
-            "mystery" => Self::Mystery,
-            "nemesis" => Self::Nemesis,
-            "miniboss" => Self::Miniboss,
-            "boss" => Self::Boss,
-            "disarm" => Self::Disarm,
-            "spark" => Self::Spark,
-            _ => Self::Warmup,
+            "warmup" => Self::Warmup, "crossroads" => Self::Crossroads, "sprint" => Self::Sprint,
+            "altar" => Self::Altar, "mystery" => Self::Mystery, "nemesis" => Self::Nemesis,
+            "miniboss" => Self::Miniboss, "boss" => Self::Boss, "disarm" => Self::Disarm,
+            "spark" => Self::Spark, "drill" => Self::Drill, "exam" => Self::Exam, _ => Self::Warmup,
         }
     }
 
     pub fn label(&self) -> &'static str {
         match self {
-            Self::Warmup => "WARMUP",
-            Self::Crossroads => "CROSSROADS",
-            Self::Sprint => "SPRINT 2X GOLD",
-            Self::Altar => "ALTAR +1 HP",
-            Self::Mystery => "MYSTERY ?",
-            Self::Nemesis => "NEMESIS REVENGE",
-            Self::Miniboss => "MINIBOSS",
-            Self::Boss => "FLOOR BOSS",
-            Self::Disarm => "CHEST DISARM",
-            Self::Spark => "1-MIN SPARK",
+            Self::Warmup => "WARMUP", Self::Crossroads => "CROSSROADS", Self::Sprint => "SPRINT 2X GOLD",
+            Self::Altar => "ALTAR +1 HP", Self::Mystery => "MYSTERY ?", Self::Nemesis => "NEMESIS REVENGE",
+            Self::Miniboss => "MINIBOSS", Self::Boss => "FLOOR BOSS", Self::Disarm => "CHEST DISARM",
+            Self::Spark => "1-MIN SPARK", Self::Drill => "DRILL SNIPER", Self::Exam => "EXAM BOSS",
         }
     }
 }
@@ -246,6 +209,8 @@ pub struct AppSettings {
     #[serde(default = "default_ollama_model")]
     pub ollama_model: String,
     pub gemini_api_key: String,
+    #[serde(default)]
+    pub obsidian_vault_dir: String,
     pub muted: bool,
 }
 
@@ -265,6 +230,7 @@ impl Default for AppSettings {
             ollama_url: default_ollama_url(),
             ollama_model: default_ollama_model(),
             gemini_api_key: String::new(),
+            obsidian_vault_dir: String::new(),
             muted: false,
         }
     }

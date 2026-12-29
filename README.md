@@ -5,8 +5,9 @@ Utilitarian native Linux desktop roguelike runner for daily mathematics and phys
 - **Stack:** Pure Rust (`eframe`/`egui`, `rusqlite`, `tiny_http`, `rodio`, `reqwest`) + Python helpers via `uv` (`sympy`, `matplotlib`).
 - **UI:** Flat dark utilitarian interface (`0px` corner radius, `1px` borders, monospace tabular timers, live XP bar, ASCII Run Map, animated score tally, compact always-on-top `[HUD]` mode).
 - **Sources:** Local `nlm` CLI (`notebooklm-mcp-cli`) with chronological lecture ranking, per-lecture Mastery bars (`0..100%` + `[RUST]`), and automated `ChronoLoch Progress Log` sync-back for adaptive generation.
-- **Gameplay Loop:** 4-room runs (`WARMUP -> CROSSROADS -> NEMESIS/MINIBOSS -> BOSS`), `[1-MIN SPARK]` warmup, Push Deeper / Cash Out escalating Run Bag (`1.00x -> 2.00x`), 6 passive Relics (3 equipped slots), 3 Daily Bounties, timed chests, Curses, and `RUN DEBRIEF`.
-- **Grading:** Tier 1 SymPy symbolic/SI-unit verifier; Tier 2 local Ollama Vision (`qwen3.5:9b`, Blind OCR + SymPy hybrid) or optional Gemini Vision API.
+- **Gameplay Loop:** 4-room runs (`WARMUP -> CROSSROADS -> NEMESIS/MINIBOSS -> BOSS`), `[1-MIN SPARK]` warmup, Push Deeper / Cash Out escalating Run Bag (`1.00x -> 2.00x`), pre-run Heat Pacts (`NO HINTS`, `HALF TIMER`, `1 HP GLASS`, `NO RETREAT`), 6 passive Relics + 4 single-use Consumables (`TIME FREEZE`, `SHIELD PATCH`, `REROLL SCROLL`, `DOUBLE DOWN`), 3 Daily Bounties, UTC Daily Streak (+ Streak Freezes), `STATS` tab with `[SNIPE WEAKEST (3-ROOM DRILL)]`, 6-room / 45-min `EXAM BOSS`, timed chests, Curses, and `RUN DEBRIEF`.
+- **Grading:** Tier 1 SymPy symbolic/SI-unit verifier; Tier 2 local Ollama Vision (`qwen3.5:9b`, Blind OCR + SymPy hybrid), paid mid-solve `STEP CHECK -10G` (zero answer leakage), or optional Gemini Vision API.
+- **Exports & Sync:** Optional Obsidian vault export (`ChronoLoch/run-log.md`, failed/boss review notes, and handwriting PNGs) configurable in `CFG`.
 - **Xournal++ Bridge:** Dual-layer dark graph `.xopp` sheets (`Quest Card` PNG on layer 1, empty `Solution` on layer 2) + companion Lua plugin.
 - **Specs:** Managed with OpenSpec (`openspec/`).
 
@@ -33,7 +34,10 @@ ollama pull qwen3.5:9b
 # Install the Xournal++ companion plugin and restart Xournal++
 ./xournalpp-plugin/ChronoLoch/install.sh
 
-# Build and run
+# Build and install release binary + SVG icon + .desktop launcher
+./scripts/install_desktop.sh
+
+# Or build and run directly
 cargo run --release
 ```
 

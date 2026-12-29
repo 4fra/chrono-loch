@@ -17,7 +17,7 @@ use crate::xopp::builder::{self, XoppOrientation, XoppPageSpec};
 
 fn fmt_limit(sec: i64) -> String { format!("LIMIT {:02}:{:02}", sec / 60, sec % 60) }
 
-fn validate_task_expr(task: &mut GeneratedTask) {
+pub(crate) fn validate_task_expr(task: &mut GeneratedTask) {
     if task.sympy_expr.trim().is_empty() { return; }
     if let Ok(res) = sympy_bridge::validate_expr(&task.sympy_expr) {
         if !res.valid {
@@ -39,6 +39,8 @@ pub fn render_room_card_png(room: &Room, total_rooms: usize, cards_dir: &Path) -
         RoomKind::Boss => "REWARD 160 XP + CHEST",
         RoomKind::Disarm => "UNLOCK CHEST",
         RoomKind::Spark => "60S SPARK // +25 XP",
+        RoomKind::Drill => "DRILL // +55 XP",
+        RoomKind::Exam => "EXAM // NO HINTS",
         RoomKind::Crossroads => "CHOICE ROOM",
     };
     let latex_lines = if room.latex_display.trim().is_empty() {
@@ -87,7 +89,7 @@ pub fn rebuild_run_xopp(run: &Run, rooms: &[Room], orientation: &str, runs_dir: 
     Ok(xopp_path)
 }
 
-fn task_to_room(run_id: &str, index: i64, kind: RoomKind, task: GeneratedTask) -> Room {
+pub(crate) fn task_to_room(run_id: &str, index: i64, kind: RoomKind, task: GeneratedTask) -> Room {
     Room {
         id: uuid::Uuid::new_v4().to_string(),
         run_id: run_id.to_string(),

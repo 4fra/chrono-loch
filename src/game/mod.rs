@@ -1,9 +1,15 @@
 pub mod bag;
 pub mod bounties;
+pub mod consumables;
 pub mod cooldowns;
 pub mod dungeon;
 pub mod mastery;
 pub mod nemesis;
+pub mod obsidian_export;
+pub mod pacts;
 pub mod progress_sync;
 pub mod relics;
 pub mod scoring;
+pub mod stats;
+pub mod streak;
+pub mod v3_runs;

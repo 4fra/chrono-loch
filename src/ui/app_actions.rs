@@ -43,13 +43,14 @@ impl ChronoLochApp {
         let src_ids: Vec<String> = self.selected_source_ids.iter().cloned().collect();
         let orientation = self.profile.settings.page_orientation.clone();
         let runs_dir = self.profile.settings.runs_dir.clone();
+        let pacts = self.selected_pacts_vec();
         let db = self.db.clone();
         let tx = self.worker_tx.clone();
         let ctx = ctx.clone();
         self.busy = true;
         self.status_line = "WORKING // GENERATING DUNGEON VIA NLM + SYMPY...".to_string();
         thread::spawn(move || {
-            let res = match disarm_chest_id {
+            let mut res = match disarm_chest_id {
                 Some(cid) => {
                     dungeon::generate_disarm_run(&db, &subj, &src_ids, &cid, &orientation, &runs_dir)
                 }
@@ -57,6 +58,9 @@ impl ChronoLochApp {
                     dungeon::generate_dungeon_run(&db, &subj, &src_ids, mode, &orientation, &runs_dir)
                 }
             };
+            if let Ok((ref mut run, ref mut rooms)) = res {
+                crate::game::v3_runs::apply_pacts_to_generated_run(&db, run, rooms, &pacts);
+            }
             let _ = tx.send(WorkerResult::RunGenerated(res));
             ctx.request_repaint();
         });
@@ -98,6 +102,11 @@ impl ChronoLochApp {
     pub(crate) fn handle_hint(&mut self) {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
+        if run.mode == RunMode::Exam || crate::game::pacts::has_pact(&self.v3.active_run_pacts, "no_hints") {
+            self.feedback = "Hints are disabled by active pact / exam mode.".to_string();
+            self.feedback_ok = Some(false);
+            return;
+        }
         if scoring::is_room_finalized(&room.status) {
             self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
@@ -125,6 +134,11 @@ impl ChronoLochApp {
     pub(crate) fn handle_retreat(&mut self) {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
+        if crate::game::pacts::has_pact(&self.v3.active_run_pacts, "no_retreat") {
+            self.feedback = "Retreat is disabled by NO RETREAT pact.".to_string();
+            self.feedback_ok = Some(false);
+            return;
+        }
         if scoring::is_room_finalized(&room.status) {
             self.feedback = "Room already finalized — click NEXT ROOM / FINISH RUN.".to_string();
             self.feedback_ok = None;
