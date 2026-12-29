@@ -47,7 +47,8 @@ Jezyk tresci, podpowiedzi i krokow: polski.
 Wymagania dla kazdego zadania:
 - "sympy_expr": pojedyncze wyrazenie matematyczne lub liczba parsowalna przez SymPy (uzyj *, **, sqrt, sin, cos, exp, log, pi; bez jednostek i bez znaku '=').
 - "expected_units": dla fizyki krotka jednostka SI (np. "m/s^2", "N", "J"), dla matematyki "".
-- "latex_display": czytelny wzor LaTeX (bez $$, bez environment matrix).
+- "latex_display": czytelny wzor LaTeX (bez $$, bez environment matrix). NIE powtarzaj tego samego wzoru wewnatrz "prompt_markdown".
+- "prompt_markdown": krotki tekst po polsku; jesli uzywasz pojedynczych zmiennych lub wzorow inline, zapisz je jako $...$ zamiast \(...\).
 - "hints": dokladnie 3 krotkie wskazowki od najslabszej do najmocniejszej (bez podawania gotowego wyniku).
 - "solution_steps": 3-5 zwiezlych krokow rozwiazania.
 
