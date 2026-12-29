@@ -1,6 +1,7 @@
 pub mod app;
 pub mod app_actions;
 pub mod app_events;
+pub mod app_vision;
 pub mod chests_view;
 pub mod nemesis_view;
 pub mod portal_view;

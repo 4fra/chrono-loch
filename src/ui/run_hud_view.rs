@@ -15,7 +15,7 @@ pub struct RunHudInput<'a> {
     pub show_steps: &'a mut bool,
     pub compact_hud: bool,
     pub busy: bool,
-    pub has_gemini_key: bool,
+    pub has_vision: bool,
     pub feedback: &'a str,
     pub feedback_ok: Option<bool>,
 }
@@ -109,7 +109,7 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
             if (amber_button(ui, "CHECK").clicked() || enter) && !inp.busy {
                 action = Some(RunHudAction::CheckSympy);
             }
-            if inp.has_gemini_key
+            if inp.has_vision
                 && ui.add_enabled(!inp.busy, egui::Button::new("VISION")).clicked()
             {
                 action = Some(RunHudAction::CheckVision);

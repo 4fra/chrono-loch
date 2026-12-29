@@ -122,6 +122,14 @@ impl ChronoLochApp {
         self.chests = self.db.list_chests(false).unwrap_or_default();
         self.enemies = self.db.list_nemesis(None).unwrap_or_default();
     }
+
+    pub(crate) fn vision_enabled(&self) -> bool {
+        match self.profile.settings.vision_provider.as_str() {
+            "ollama" => !self.profile.settings.ollama_model.trim().is_empty(),
+            "gemini" => !self.profile.settings.gemini_api_key.trim().is_empty(),
+            _ => false,
+        }
+    }
 }
 
 impl eframe::App for ChronoLochApp {
@@ -208,6 +216,7 @@ impl eframe::App for ChronoLochApp {
                     }
                 }
                 Tab::Run => {
+                    let has_vision = self.vision_enabled();
                     let act = match &self.active_run {
                         Some((run, rooms)) => rooms.get(self.current_room_idx).and_then(|room| {
                             render_run_hud(
@@ -221,7 +230,7 @@ impl eframe::App for ChronoLochApp {
                                     show_steps: &mut self.show_steps,
                                     compact_hud: self.compact_hud,
                                     busy: self.busy,
-                                    has_gemini_key: !self.profile.settings.gemini_api_key.trim().is_empty(),
+                                    has_vision,
                                     feedback: &self.feedback,
                                     feedback_ok: self.feedback_ok,
                                 },

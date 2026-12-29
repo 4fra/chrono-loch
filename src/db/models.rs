@@ -213,6 +213,18 @@ pub struct Curse {
     pub clean_streak: i64,
 }
 
+fn default_vision_provider() -> String {
+    "ollama".to_string()
+}
+
+fn default_ollama_url() -> String {
+    "http://127.0.0.1:11434".to_string()
+}
+
+fn default_ollama_model() -> String {
+    "qwen3.5:9b".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub cooldown_hours: i64,
@@ -220,6 +232,12 @@ pub struct AppSettings {
     pub default_lecture_count: usize,
     pub page_orientation: String,
     pub runs_dir: String,
+    #[serde(default = "default_vision_provider")]
+    pub vision_provider: String,
+    #[serde(default = "default_ollama_url")]
+    pub ollama_url: String,
+    #[serde(default = "default_ollama_model")]
+    pub ollama_model: String,
     pub gemini_api_key: String,
     pub muted: bool,
 }
@@ -236,6 +254,9 @@ impl Default for AppSettings {
             default_lecture_count: 6,
             page_orientation: "landscape".to_string(),
             runs_dir: base.to_string_lossy().to_string(),
+            vision_provider: default_vision_provider(),
+            ollama_url: default_ollama_url(),
+            ollama_model: default_ollama_model(),
             gemini_api_key: String::new(),
             muted: false,
         }

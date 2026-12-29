@@ -44,6 +44,22 @@ pub fn render_settings(
             ui.add(egui::TextEdit::singleline(&mut settings.runs_dir).desired_width(460.0));
             ui.end_row();
 
+            ui.monospace("VISION PROVIDER:");
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut settings.vision_provider, "ollama".to_string(), "OLLAMA (LOCAL)");
+                ui.radio_value(&mut settings.vision_provider, "gemini".to_string(), "GEMINI API");
+                ui.radio_value(&mut settings.vision_provider, "off".to_string(), "OFF");
+            });
+            ui.end_row();
+
+            ui.monospace("OLLAMA URL:");
+            ui.add(egui::TextEdit::singleline(&mut settings.ollama_url).desired_width(460.0));
+            ui.end_row();
+
+            ui.monospace("OLLAMA MODEL:");
+            ui.add(egui::TextEdit::singleline(&mut settings.ollama_model).desired_width(460.0));
+            ui.end_row();
+
             ui.monospace("GEMINI API KEY (OPT.):");
             ui.add(
                 egui::TextEdit::singleline(&mut settings.gemini_api_key)

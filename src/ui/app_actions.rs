@@ -12,7 +12,6 @@ use crate::game::{cooldowns, dungeon, nemesis, scoring};
 use crate::sources::{lecture_ranker, nlm_client};
 use crate::ui::app::{ChronoLochApp, Tab};
 use crate::ui::worker::WorkerResult;
-use crate::xopp::launcher;
 
 impl ChronoLochApp {
     pub(crate) fn trigger_refresh_sources(&mut self, ctx: &egui::Context) {
@@ -86,31 +85,6 @@ impl ChronoLochApp {
                 elapsed,
                 room.time_limit_sec,
             );
-            let _ = tx.send(WorkerResult::Judged { room_id: room.id, result: res });
-            ctx.request_repaint();
-        });
-    }
-
-    pub(crate) fn trigger_check_vision(&mut self, ctx: &egui::Context) {
-        let Some((ref run, ref rooms)) = self.active_run else { return };
-        let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
-        let xopp = PathBuf::from(&run.xopp_path);
-        let key = self.profile.settings.gemini_api_key.clone();
-        let tmp_dir = PathBuf::from(&self.profile.settings.runs_dir).join(&run.id).join("exports");
-        self.busy = true;
-        self.status_line = "WORKING // EXPORTING XOPP & GEMINI VISION...".to_string();
-        let tx = self.worker_tx.clone();
-        let ctx = ctx.clone();
-        thread::spawn(move || {
-            let res = launcher::export_page_png(&xopp, room.page_number, &tmp_dir).and_then(|png| {
-                vision_judge::judge_tier2_gemini(
-                    &key,
-                    &png,
-                    &room.prompt_markdown,
-                    &room.sympy_expr,
-                    &room.solution_steps,
-                )
-            });
             let _ = tx.send(WorkerResult::Judged { room_id: room.id, result: res });
             ctx.request_repaint();
         });

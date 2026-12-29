@@ -141,10 +141,10 @@ impl ChronoLochApp {
                         }
                     }
                     self.tab = Tab::Run;
-                    if !self.profile.settings.gemini_api_key.trim().is_empty() {
+                    if self.vision_enabled() {
                         self.trigger_check_vision(ctx);
                     } else {
-                        self.status_line = "IPC SUBMIT // ENTER ANS OR ADD GEMINI KEY IN CFG".into();
+                        self.status_line = "IPC SUBMIT // ENTER ANS OR ENABLE VISION IN CFG".into();
                     }
                 }
                 IpcEvent::Hint(_) => self.handle_hint(),
