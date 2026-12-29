@@ -1,4 +1,9 @@
+pub mod bag;
+pub mod bounties;
 pub mod cooldowns;
 pub mod dungeon;
+pub mod mastery;
 pub mod nemesis;
+pub mod progress_sync;
+pub mod relics;
 pub mod scoring;
