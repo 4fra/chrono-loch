@@ -53,3 +53,23 @@ pub fn export_page_png(xopp_path: &Path, page_number: i64, out_dir: &Path) -> Re
         out_dir.display()
     ))
 }
+
+/// Checks that the saved `.xopp` page contains user ink/text, strips the printed
+/// `Quest Card` layer, and exports a handwriting-only PNG for blind OCR grading.
+pub fn export_handwriting_png(
+    xopp_path: &Path,
+    page_number: i64,
+    out_dir: &Path,
+) -> Result<PathBuf, String> {
+    let stats = super::inspector::inspect_page_ink(xopp_path, page_number)?;
+    if stats.is_empty() {
+        return Err(
+            "Pusta strona w zapisanym .xopp (0 pociagniec piorka). Napisz rozwiazanie i zapisz plik (Ctrl+S lub Ctrl+Alt+Enter)."
+                .to_string(),
+        );
+    }
+    fs::create_dir_all(out_dir).map_err(|e| format!("create export dir: {e}"))?;
+    let hw_xopp = out_dir.join("handwriting_only.xopp");
+    super::inspector::write_handwriting_only_xopp(xopp_path, &hw_xopp)?;
+    export_page_png(&hw_xopp, page_number, out_dir)
+}

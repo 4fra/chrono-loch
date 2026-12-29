@@ -20,10 +20,16 @@ pub struct JudgeResult {
 
 #[derive(Debug, Deserialize)]
 struct GeminiVisionJson {
+    #[serde(default = "default_true")]
+    has_handwriting: bool,
     grade: String,
     is_correct: bool,
     feedback_pl: String,
     detected_mistake_tag: Option<String>,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 pub fn judge_tier1_sympy(
@@ -76,12 +82,13 @@ pub fn judge_tier2_gemini(
     let b64 = STANDARD.encode(png_bytes);
 
     let instruction = format!(
-        "Ocen odreczne rozwiazanie zadania z matematyki/fizyki na zalaczonym obrazie strony z Xournal++.\n\
+        "Obrazek zawiera WYLACZNIE odreczne pismo ucznia na czarnej siatce.\n\
+         Jesli kartka jest pusta lub nie ma zapisanego rozwiazania, zwroc has_handwriting=false, is_correct=false, grade=\"FAIL\".\n\
          Tresc zadania: {prompt_markdown}\n\
          Poprawny wynik symboliczny: {expected_expr}\n\
          Kroki wzorcowe: {}\n\
          Zwroc wylacznie JSON:\n\
-         {{\"grade\":\"S|A|B|C|FAIL\",\"is_correct\":true/false,\"feedback_pl\":\"zwiezla ocena po polsku\",\"detected_mistake_tag\":null|\"sign_error\"|\"missing_units\"|\"algebra_slip\"|\"concept_error\"}}",
+         {{\"has_handwriting\":true/false,\"grade\":\"S|A|B|C|FAIL\",\"is_correct\":true/false,\"feedback_pl\":\"zwiezla ocena po polsku\",\"detected_mistake_tag\":null|\"sign_error\"|\"missing_units\"|\"algebra_slip\"|\"concept_error\"}}",
         solution_steps.join(" | ")
     );
 
@@ -120,6 +127,16 @@ pub fn judge_tier2_gemini(
     let block = extract_json_block(text)?;
     let parsed: GeminiVisionJson =
         serde_json::from_str(&block).map_err(|e| format!("invalid Gemini judge JSON: {e}"))?;
+
+    if !parsed.has_handwriting {
+        return Ok(JudgeResult {
+            grade: "FAIL".to_string(),
+            is_correct: false,
+            feedback: "Nie wykryto odrecznego rozwiazania na stronie.".to_string(),
+            mistake_tag: None,
+            source: "GEMINI_VISION".to_string(),
+        });
+    }
 
     Ok(JudgeResult {
         grade: parsed.grade.to_uppercase(),

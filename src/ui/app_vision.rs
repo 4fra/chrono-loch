@@ -37,16 +37,14 @@ impl ChronoLochApp {
         let tx = self.worker_tx.clone();
         let ctx = ctx.clone();
         thread::spawn(move || {
-            let res = launcher::export_page_png(&xopp, room.page_number, &tmp_dir).and_then(|png| {
+            let res = launcher::export_handwriting_png(&xopp, room.page_number, &tmp_dir).and_then(|png| {
                 if provider == "ollama" {
                     ollama_judge::judge_tier2_ollama(&OllamaJudgeRequest {
                         ollama_url: &ollama_url,
                         model: &ollama_model,
                         png_path: &png,
-                        prompt_markdown: &room.prompt_markdown,
                         expected_expr: &room.sympy_expr,
                         expected_units: &room.expected_units,
-                        solution_steps: &room.solution_steps,
                         hints_used: room.hints_used,
                         elapsed_sec: elapsed,
                         limit_sec: room.time_limit_sec,
