@@ -9,6 +9,12 @@ Utilitarian native Linux desktop roguelike runner for daily mathematics and phys
 - **Xournal++ Bridge:** Generates dual-layer dark graph `.xopp` sheets (`Quest Card` PNG on layer 1, empty `Solution` on layer 2) + companion Lua plugin.
 - **Specs:** Managed with OpenSpec (`openspec/`).
 
+## Screenshots
+
+![ChronoLoch Portal](docs/screenshots/portal.png)
+
+![ChronoLoch Active Run](docs/screenshots/run.png)
+
 ## Prerequisites
 
 - `rustc` / `cargo` (tested on `1.101.0`)
