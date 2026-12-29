@@ -49,7 +49,7 @@ pub fn scan_recent_notes(dir: &str, limit: usize) -> Vec<LocalNote> {
         });
     }
 
-    notes.sort_by(|a, b| b.modified_epoch.cmp(&a.modified_epoch));
+    notes.sort_by_key(|a| std::cmp::Reverse(a.modified_epoch));
     notes.truncate(limit);
     notes
 }
