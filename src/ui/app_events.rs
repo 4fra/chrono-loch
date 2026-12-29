@@ -36,6 +36,9 @@ impl ChronoLochApp {
                         .err()
                         .map(|e| format!(" (launch warn: {e})"))
                         .unwrap_or_default();
+                    self.active_bag = Some(crate::game::bag::new_bag(&run.id));
+                    let _ = self.db.upsert_run_bag(self.active_bag.as_ref().unwrap());
+                    self.score_tally = None;
                     self.active_run = Some((run, rooms));
                     self.current_room_idx = 0;
                     self.room_started_at = Instant::now();
@@ -69,6 +72,14 @@ impl ChronoLochApp {
                 }
                 WorkerResult::PluginInstalled(Ok(msg)) => self.status_line = format!("OK // {msg}"),
                 WorkerResult::PluginInstalled(Err(e)) => self.status_line = format!("ERR // {e}"),
+                WorkerResult::NlmSynced(Ok(msg)) => {
+                    if let Some(ref mut d) = self.debrief { d.nlm_sync_note = msg.clone(); }
+                    self.status_line = format!("OK // {msg}");
+                }
+                WorkerResult::NlmSynced(Err(e)) => {
+                    if let Some(ref mut d) = self.debrief { d.nlm_sync_note = format!("WARN: {e}"); }
+                    self.status_line = format!("WARN // NLM SYNC: {e}");
+                }
             }
         }
     }
@@ -90,47 +101,46 @@ impl ChronoLochApp {
         room.time_spent_sec = self.room_started_at.elapsed().as_secs() as i64;
         if res.is_correct {
             room.status = "cleared".to_string();
-            let (xp, gold) = scoring::room_reward(
-                room.kind,
-                &res.grade,
-                run.combo_score,
-                self.profile.active_curses.len(),
-            );
+            let (cb, nh, el, lm, kind) = (run.combo_score, room.hints_used == 0, room.time_spent_sec, room.time_limit_sec, room.kind);
+            let (topic, rid, sid, sids) = (room.title.clone(), run.id.clone(), run.subject_id.clone(), run.source_ids.clone());
+            let (bxp, bg) = scoring::room_reward(kind, &res.grade, cb, self.profile.active_curses.len());
             run.combo_score += 1;
-            run.xp_earned += xp;
-            run.gold_earned += gold;
-            if room.kind == RoomKind::Altar && run.hp_current < run.hp_max {
-                run.hp_current += 1;
-            }
+            let vendetta = kind == RoomKind::Nemesis && crate::game::relics::has_equipped(&self.owned_relics, "vendetta_sigil");
+            if (kind == RoomKind::Altar || vendetta) && run.hp_current < run.hp_max { run.hp_current += 1; }
             if let Some(ref nid) = room.nemesis_id {
                 if let Some(enemy) = self.enemies.iter().find(|e| &e.id == nid).cloned() {
-                    let defeated = nemesis::mark_defeated(enemy, Utc::now());
-                    let _ = self.db.upsert_nemesis(&defeated);
+                    let _ = self.db.upsert_nemesis(&nemesis::mark_defeated(enemy, Utc::now()));
                 }
             }
-            scoring::apply_xp_gold(&mut self.profile, xp, gold);
+            let _ = self.db.update_room(room);
+            let _ = self.db.update_run(run);
+            let cleared_cnt = rooms.iter().filter(|r| r.status == "cleared").count();
             let dispelled = scoring::advance_clean_curses(&mut self.profile);
-            let cue = if res.grade == "S" { SoundCue::Crit } else { SoundCue::Clear };
-            audio::play_cue(cue, self.profile.settings.muted);
-            self.feedback = format!(
-                "[{}] {} // +{} XP +{}G{}",
-                res.grade,
-                res.feedback,
-                xp,
-                gold,
-                if dispelled > 0 { " // CURSE DISPELLED!" } else { "" }
-            );
+            let (xp, gold) = self.record_v2_clear(crate::ui::app_v2::ClearEvent {
+                run_id: rid, subject_id: sid, source_ids: sids, kind, topic,
+                grade: res.grade.clone(), no_hints: nh, elapsed_sec: el, limit_sec: lm,
+                combo_before: cb, base_xp: bxp, base_gold: bg, cleared_count: cleared_cnt, dispelled,
+            });
+            if let Some((ref mut r2, _)) = self.active_run {
+                r2.xp_earned += xp; r2.gold_earned += gold; let _ = self.db.update_run(r2);
+            }
+            audio::play_cue(if res.grade == "S" { SoundCue::Crit } else { SoundCue::Clear }, self.profile.settings.muted);
+            self.feedback = format!("[{}] {} // +{} XP +{}G (BAG){}", res.grade, res.feedback, xp, gold, if dispelled > 0 { " // CURSE DISPELLED!" } else { "" });
             self.feedback_ok = Some(true);
         } else {
             run.combo_score = 0;
             run.hp_current = (run.hp_current - 1).max(0);
             scoring::apply_mistake_curse(&mut self.profile, res.mistake_tag.as_deref());
             audio::play_cue(SoundCue::Fail, self.profile.settings.muted);
+            let _ = self.db.update_room(room);
+            let _ = self.db.update_run(run);
+            let _ = self.db.insert_telemetry(&crate::db::v2_models::TelemetryEntry {
+                id: uuid::Uuid::new_v4().to_string(), subject_id: run.subject_id.clone(), topic: room.title.clone(),
+                grade: "FAIL".into(), mistake_tag: res.mistake_tag.clone(), source_ids: run.source_ids.clone(), recorded_at: Utc::now().to_rfc3339(),
+            });
             self.feedback = format!("[FAIL] {}", res.feedback);
             self.feedback_ok = Some(false);
         }
-        let _ = self.db.update_room(room);
-        let _ = self.db.update_run(run);
         let _ = self.db.save_profile(&self.profile);
         self.enemies = self.db.list_nemesis(None).unwrap_or_default();
         self.status_line = format!("JUDGED ({})", res.source);
@@ -160,11 +170,14 @@ impl ChronoLochApp {
 
     pub(crate) fn handle_portal_action(&mut self, act: PortalAction, ctx: &egui::Context) {
         match act {
-            PortalAction::SubjectChanged => self.reload_local_notes(),
+            PortalAction::SubjectChanged => { self.reload_local_notes(); self.reload_v2_state(); }
             PortalAction::RefreshSources => self.trigger_refresh_sources(ctx),
+            PortalAction::SyncNlm => self.trigger_sync_nlm(ctx),
             PortalAction::StartCampaign => self.trigger_start_run(RunMode::Campaign, None, ctx),
             PortalAction::StartArena => self.trigger_start_run(RunMode::Arena, None, ctx),
+            PortalAction::StartSpark => self.trigger_start_spark(ctx),
             PortalAction::ResumeRun => self.tab = Tab::Run,
+            PortalAction::ClaimBounty(id) => self.handle_claim_bounty(&id),
         }
     }
 
@@ -187,14 +200,14 @@ impl ChronoLochApp {
                 if let Some((_, ref rooms)) = self.active_run {
                     if self.current_room_idx + 1 < rooms.len() {
                         self.current_room_idx += 1;
-                        self.answer_input.clear();
-                        self.feedback.clear();
-                        self.show_steps = false;
+                        self.answer_input.clear(); self.feedback.clear();
+                        self.show_steps = false; self.score_tally = None;
                         self.room_started_at = Instant::now();
                     }
                 }
             }
-            RunHudAction::CompleteRun => self.complete_active_run(),
+            RunHudAction::CashOut => self.finalize_run_with_debrief(true, ctx),
+            RunHudAction::CompleteRun => self.complete_active_run(ctx),
             RunHudAction::ToggleHud => self.toggle_hud_mode(ctx),
         }
     }

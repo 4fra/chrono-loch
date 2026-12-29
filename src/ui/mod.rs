@@ -1,11 +1,15 @@
 pub mod app;
 pub mod app_actions;
 pub mod app_events;
+pub mod app_v2;
 pub mod app_vision;
+pub mod ascii_widgets;
 pub mod chests_view;
+pub mod debrief_view;
 pub mod nemesis_view;
 pub mod portal_view;
 pub mod run_hud_view;
 pub mod settings_view;
+pub mod shop_view;
 pub mod theme;
 pub mod worker;

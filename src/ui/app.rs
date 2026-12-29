@@ -7,26 +7,24 @@ use chrono::Utc;
 use eframe::egui;
 
 use crate::db::models::{Chest, NemesisEnemy, PlayerProfile, Room, Run, Subject};
+use crate::db::v2_models::{DailyBounty, DebriefSummary, LectureMastery, RunBag};
 use crate::db::Database;
 use crate::game::cooldowns;
 use crate::sources::{lecture_ranker, local_notes};
+use crate::ui::ascii_widgets::{format_xp_bar, ScoreTally};
 use crate::ui::chests_view::render_chests;
+use crate::ui::debrief_view::render_debrief;
 use crate::ui::nemesis_view::render_nemesis;
 use crate::ui::portal_view::{render_portal, PortalInput};
 use crate::ui::run_hud_view::{render_run_hud, RunHudInput};
 use crate::ui::settings_view::render_settings;
+use crate::ui::shop_view::render_shop;
 use crate::ui::theme::{apply_utilitarian_theme, flat_frame, AMBER, BG_BASE, BORDER, GREEN, RED, TEXT_MUTED};
 use crate::ui::worker::WorkerResult;
 use crate::xopp::ipc_server::{self, IpcEvent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tab {
-    Portal,
-    Run,
-    Chests,
-    Nemesis,
-    Cfg,
-}
+pub enum Tab { Portal, Run, Chests, Nemesis, Relics, Debrief, Cfg }
 
 pub struct ChronoLochApp {
     pub(crate) db: Arc<Database>,
@@ -35,6 +33,12 @@ pub struct ChronoLochApp {
     pub(crate) ranked_sources: Vec<lecture_ranker::RankedSource>,
     pub(crate) selected_source_ids: HashSet<String>,
     pub(crate) local_notes: Vec<local_notes::LocalNote>,
+    pub(crate) mastery_list: Vec<LectureMastery>,
+    pub(crate) daily_bounties: Vec<DailyBounty>,
+    pub(crate) owned_relics: Vec<(String, bool)>,
+    pub(crate) active_bag: Option<RunBag>,
+    pub(crate) score_tally: Option<ScoreTally>,
+    pub(crate) debrief: Option<DebriefSummary>,
     pub(crate) profile: PlayerProfile,
     pub(crate) chests: Vec<Chest>,
     pub(crate) enemies: Vec<NemesisEnemy>,
@@ -75,40 +79,24 @@ impl ChronoLochApp {
         let chests = db.list_chests(false).unwrap_or_default();
         let enemies = db.list_nemesis(None).unwrap_or_default();
         let active_run = db.get_active_run().ok().flatten();
-        let local_notes = subjects
-            .first()
-            .map(|s| local_notes::scan_recent_notes(&s.local_dir, 8))
-            .unwrap_or_default();
-
+        let active_bag = active_run.as_ref().and_then(|(r, _)| db.get_run_bag(&r.id).ok().flatten());
+        let local_notes = subjects.first().map(|s| local_notes::scan_recent_notes(&s.local_dir, 8)).unwrap_or_default();
         let (worker_tx, worker_rx) = mpsc::channel();
         let (ipc_tx, ipc_rx) = mpsc::channel();
         ipc_server::spawn_ipc_server(ipc_tx, cc.egui_ctx.clone());
 
-        Self {
-            db,
-            subjects,
-            selected_subject_idx: 0,
-            ranked_sources: Vec::new(),
-            selected_source_ids: HashSet::new(),
-            local_notes,
-            profile,
-            chests,
-            enemies,
-            active_run,
-            current_room_idx: 0,
-            answer_input: String::new(),
-            room_started_at: Instant::now(),
-            show_steps: false,
-            feedback: String::new(),
-            feedback_ok: None,
-            status_line: "READY // IPC 127.0.0.1:47321".to_string(),
-            busy: false,
-            compact_hud: false,
-            tab: Tab::Portal,
-            worker_tx,
-            worker_rx,
-            ipc_rx,
-        }
+        let mut app = Self {
+            db, subjects, selected_subject_idx: 0, ranked_sources: Vec::new(),
+            selected_source_ids: HashSet::new(), local_notes, mastery_list: Vec::new(),
+            daily_bounties: Vec::new(), owned_relics: Vec::new(), active_bag,
+            score_tally: None, debrief: None, profile, chests, enemies, active_run,
+            current_room_idx: 0, answer_input: String::new(), room_started_at: Instant::now(),
+            show_steps: false, feedback: String::new(), feedback_ok: None,
+            status_line: "READY // IPC 127.0.0.1:47321".to_string(), busy: false,
+            compact_hud: false, tab: Tab::Portal, worker_tx, worker_rx, ipc_rx,
+        };
+        app.reload_v2_state();
+        app
     }
 
     pub(crate) fn reload_local_notes(&mut self) {
@@ -136,7 +124,8 @@ impl eframe::App for ChronoLochApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_worker(ctx);
         self.poll_ipc(ctx);
-        ctx.request_repaint_after(Duration::from_secs(1));
+        let fast_anim = self.score_tally.as_ref().map(|t| t.is_animating()).unwrap_or(false);
+        ctx.request_repaint_after(if fast_anim { Duration::from_millis(33) } else { Duration::from_secs(1) });
 
         if !self.compact_hud {
             egui::TopBottomPanel::top("top_bar")
@@ -151,11 +140,8 @@ impl eframe::App for ChronoLochApp {
                         ui.colored_label(AMBER, egui::RichText::new("CHRONOLOCH").monospace().strong());
                         ui.separator();
                         for (t, label) in [
-                            (Tab::Portal, "PORTAL"),
-                            (Tab::Run, "RUN"),
-                            (Tab::Chests, "CHESTS"),
-                            (Tab::Nemesis, "NEMESIS"),
-                            (Tab::Cfg, "CFG"),
+                            (Tab::Portal, "PORTAL"), (Tab::Run, "RUN"), (Tab::Chests, "CHESTS"),
+                            (Tab::Nemesis, "NEMESIS"), (Tab::Relics, "RELICS"), (Tab::Cfg, "CFG"),
                         ] {
                             let active = self.tab == t;
                             if ui.selectable_label(active, egui::RichText::new(label).monospace()).clicked() {
@@ -163,14 +149,9 @@ impl eframe::App for ChronoLochApp {
                             }
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button("HUD").clicked() {
-                                self.toggle_hud_mode(ctx);
-                            }
+                            if ui.button("HUD").clicked() { self.toggle_hud_mode(ctx); }
                             ui.add_space(4.0);
-                            ui.monospace(format!(
-                                "L{}|{}XP|{}G",
-                                self.profile.level, self.profile.xp, self.profile.gold
-                            ));
+                            ui.monospace(format!("{} | {}G", format_xp_bar(self.profile.xp, self.profile.level), self.profile.gold));
                         });
                     });
                 });
@@ -205,8 +186,8 @@ impl eframe::App for ChronoLochApp {
                             selected_subject_idx: &mut self.selected_subject_idx,
                             ranked_sources: &self.ranked_sources,
                             selected_source_ids: &mut self.selected_source_ids,
-                            local_notes: &self.local_notes,
-                            profile: &self.profile,
+                            local_notes: &self.local_notes, mastery_list: &self.mastery_list,
+                            daily_bounties: &self.daily_bounties, profile: &self.profile,
                             busy: self.busy,
                             has_active_run: self.active_run.is_some(),
                         },
@@ -222,9 +203,8 @@ impl eframe::App for ChronoLochApp {
                             render_run_hud(
                                 ui,
                                 RunHudInput {
-                                    run,
-                                    room,
-                                    total_rooms: rooms.len(),
+                                    run, rooms, room, current_idx: self.current_room_idx,
+                                    active_bag: self.active_bag.as_ref(), score_tally: self.score_tally.as_ref(),
                                     answer_input: &mut self.answer_input,
                                     room_elapsed_sec: self.room_started_at.elapsed().as_secs() as i64,
                                     show_steps: &mut self.show_steps,
@@ -253,6 +233,12 @@ impl eframe::App for ChronoLochApp {
                     }
                 }
                 Tab::Nemesis => render_nemesis(ui, &self.enemies),
+                Tab::Relics => if let Some(a) = render_shop(ui, self.profile.gold, &self.owned_relics) { self.handle_shop_action(a); },
+                Tab::Debrief => match self.debrief.as_ref() {
+                    Some(d) if render_debrief(ui, d) => { self.debrief = None; self.tab = Tab::Portal; }
+                    None => self.tab = Tab::Portal,
+                    _ => {}
+                },
                 Tab::Cfg => {
                     if let Some(a) = render_settings(ui, &mut self.profile.settings, &mut self.subjects) {
                         self.handle_settings_action(a, ctx);
