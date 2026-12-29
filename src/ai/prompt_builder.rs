@@ -31,18 +31,28 @@ pub struct GeneratedRunPayload {
     pub boss: GeneratedTask,
 }
 
-pub fn build_run_prompt(subject_name: &str, floor: i64, has_due_nemesis: bool) -> String {
+pub fn build_run_prompt(
+    subject_name: &str,
+    floor: i64,
+    has_due_nemesis: bool,
+    adaptive_note: &str,
+) -> String {
     let miniboss_note = if has_due_nemesis {
         "Generate miniboss as a simple fallback problem."
     } else {
         "Generate miniboss as a challenging lecture synthesis problem (~8 minutes)."
+    };
+    let adapt_block = if adaptive_note.trim().is_empty() {
+        String::new()
+    } else {
+        format!("\nAdaptive student progress context:\n{}\n", adaptive_note.trim())
     };
 
     format!(
         r#"You are a problem generator for "{subject_name}" (Floor {floor}) grounded strictly in the selected recent lecture and exercise sources.
 Generate a short roguelike dungeon set as pure JSON (no prose, no comments outside the JSON object).
 Write all problem text, hints, and solution steps in clear English.
-{miniboss_note}
+{miniboss_note}{adapt_block}
 
 Requirements for every task:
 - "sympy_expr": a single SymPy-parseable mathematical expression or number (use *, **, sqrt, sin, cos, exp, log, pi; no units, no '=').
@@ -72,6 +82,30 @@ Return exactly this JSON structure:
   ],
   "miniboss": {{ "kind": "miniboss", "title": "...", "prompt_markdown": "...", "latex_display": "...", "sympy_expr": "...", "expected_units": "", "hints": ["..."], "solution_steps": ["..."], "time_limit_sec": 480 }},
   "boss": {{ "kind": "boss", "title": "...", "prompt_markdown": "...", "latex_display": "...", "sympy_expr": "...", "expected_units": "", "hints": ["..."], "solution_steps": ["..."], "time_limit_sec": 780 }}
+}}"#
+    )
+}
+
+pub fn build_spark_prompt(subject_name: &str, adaptive_note: &str) -> String {
+    let adapt = if adaptive_note.trim().is_empty() {
+        String::new()
+    } else {
+        format!("\nFocus hint: {}\n", adaptive_note.trim())
+    };
+    format!(
+        r#"Generate ONE ultra-fast 60-second warmup spark problem for "{subject_name}" strictly from the selected sources.
+It should be approachable and solvable mentally or in 2 lines to build momentum.{adapt}
+Write all text in English. Return ONLY pure JSON:
+{{
+  "kind": "spark",
+  "title": "...",
+  "prompt_markdown": "...",
+  "latex_display": "...",
+  "sympy_expr": "...",
+  "expected_units": "",
+  "hints": ["...", "..."],
+  "solution_steps": ["...", "..."],
+  "time_limit_sec": 60
 }}"#
     )
 }
@@ -130,6 +164,7 @@ pub fn parse_kind(raw: &str) -> RoomKind {
         "miniboss" => RoomKind::Miniboss,
         "boss" => RoomKind::Boss,
         "disarm" => RoomKind::Disarm,
+        "spark" => RoomKind::Spark,
         _ => RoomKind::Warmup,
     }
 }

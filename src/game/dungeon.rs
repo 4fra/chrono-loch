@@ -15,19 +15,13 @@ use crate::game::nemesis::pick_due_nemesis;
 use crate::sources::nlm_client;
 use crate::xopp::builder::{self, XoppOrientation, XoppPageSpec};
 
-fn fmt_limit(sec: i64) -> String {
-    format!("LIMIT {:02}:{:02}", sec / 60, sec % 60)
-}
+fn fmt_limit(sec: i64) -> String { format!("LIMIT {:02}:{:02}", sec / 60, sec % 60) }
 
 fn validate_task_expr(task: &mut GeneratedTask) {
-    if task.sympy_expr.trim().is_empty() {
-        return;
-    }
+    if task.sympy_expr.trim().is_empty() { return; }
     if let Ok(res) = sympy_bridge::validate_expr(&task.sympy_expr) {
         if !res.valid {
-            // Keep the task playable via manual/vision check instead of aborting the whole run.
-            task.prompt_markdown
-                .push_str("\n[WARN: SymPy expression requires manual or Vision verification]");
+            task.prompt_markdown.push_str("\n[WARN: SymPy expression requires manual or Vision verification]");
         }
     }
 }
@@ -44,6 +38,7 @@ pub fn render_room_card_png(room: &Room, total_rooms: usize, cards_dir: &Path) -
         RoomKind::Miniboss => "REWARD 85 XP",
         RoomKind::Boss => "REWARD 160 XP + CHEST",
         RoomKind::Disarm => "UNLOCK CHEST",
+        RoomKind::Spark => "60S SPARK // +25 XP",
         RoomKind::Crossroads => "CHOICE ROOM",
     };
     let latex_lines = if room.latex_display.trim().is_empty() {
@@ -154,7 +149,12 @@ pub fn generate_dungeon_run(
     let nemesis_list = db.list_nemesis(Some(&subject.id)).map_err(|e| e.to_string())?;
     let due_nemesis = pick_due_nemesis(&nemesis_list, now);
 
-    let prompt = build_run_prompt(&subject.name, subject.current_floor, due_nemesis.is_some());
+    let adaptive = crate::game::progress_sync::build_adaptive_prompt_note(
+        &db.list_mastery(&subject.id).unwrap_or_default(),
+        &db.list_recent_telemetry(&subject.id, 15).unwrap_or_default(),
+        &nemesis_list,
+    );
+    let prompt = build_run_prompt(&subject.name, subject.current_floor, due_nemesis.is_some(), &adaptive);
     let raw = nlm_client::query_notebook(&subject.notebook_id, source_ids, &prompt, 180)?;
     let block = extract_json_block(&raw)?;
     let mut payload: GeneratedRunPayload =
@@ -223,21 +223,12 @@ pub fn generate_dungeon_run(
         room.card_png_path = png.to_string_lossy().to_string();
     }
 
+    let hp = crate::game::relics::starting_hp(&db.list_owned_relics().unwrap_or_default(), 3);
     let mut run = Run {
-        id: run_id,
-        subject_id: subject.id.clone(),
-        floor_number: subject.current_floor,
-        mode,
-        xopp_path: String::new(),
-        source_ids: source_ids.to_vec(),
-        hp_current: 3,
-        hp_max: 3,
-        combo_score: 0,
-        gold_earned: 0,
-        xp_earned: 0,
-        status: "active".to_string(),
-        created_at: now.to_rfc3339(),
-        completed_at: None,
+        id: run_id, subject_id: subject.id.clone(), floor_number: subject.current_floor, mode,
+        xopp_path: String::new(), source_ids: source_ids.to_vec(), hp_current: hp, hp_max: hp,
+        combo_score: 0, gold_earned: 0, xp_earned: 0, status: "active".to_string(),
+        created_at: now.to_rfc3339(), completed_at: None,
     };
     let xopp_path = rebuild_run_xopp(&run, &rooms, orientation, runs_dir)?;
     run.xopp_path = xopp_path.to_string_lossy().to_string();

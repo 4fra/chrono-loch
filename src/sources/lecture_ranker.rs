@@ -114,7 +114,7 @@ pub fn rank_latest_sources_at(
             continue;
         }
         let norm = normalize_title(&s.title);
-        if norm.is_empty() || !seen.insert(norm) {
+        if norm.is_empty() || norm == "chronoloch progress log" || !seen.insert(norm) {
             continue;
         }
         let (date, lec_num, score) = parse_score(&s.title, today);
@@ -163,10 +163,12 @@ mod tests {
             src("8", "Lecture 12 - 28.12 (failed)", 3),
             src("9", "20261015_Physics_Dynamics_Friction.pdf", 2),
             src("10", "rationals.pdf", 2),
+            src("11", "ChronoLoch Progress Log", 2),
         ];
 
         let top = rank_latest_sources_at(&input, 6, today);
         assert_eq!(top.len(), 6);
+        assert!(!top.iter().any(|s| s.id == "11"));
         assert!(top[0].title.contains("21.12") || top[0].title.contains("2026-12-21"));
         assert!(top[1].title.contains("21.12") || top[1].title.contains("2026-12-21"));
         assert_eq!(top[2].title, "Lecture 11 - 18.12 (recording)");

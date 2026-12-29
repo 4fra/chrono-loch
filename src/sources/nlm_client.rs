@@ -62,6 +62,41 @@ pub fn query_notebook(
     Ok(extract_answer_text(&stdout))
 }
 
+pub fn delete_source(source_id: &str) -> Result<(), String> {
+    let out = Command::new(nlm_binary())
+        .args(["source", "delete", source_id, "--confirm"])
+        .output()
+        .map_err(|e| format!("failed to run nlm source delete: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("nlm source delete failed: {}", stderr.trim()));
+    }
+    Ok(())
+}
+
+pub fn add_text_source(notebook_id: &str, title: &str, text: &str) -> Result<(), String> {
+    let out = Command::new(nlm_binary())
+        .args([
+            "source",
+            "add",
+            notebook_id,
+            "--text",
+            text,
+            "--title",
+            title,
+            "--wait",
+            "--wait-timeout",
+            "120",
+        ])
+        .output()
+        .map_err(|e| format!("failed to run nlm source add: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("nlm source add failed: {}", stderr.trim()));
+    }
+    Ok(())
+}
+
 fn extract_answer_text(raw: &str) -> String {
     if let Ok(val) = serde_json::from_str::<Value>(raw) {
         if let Some(s) = val.get("answer").and_then(Value::as_str) {
