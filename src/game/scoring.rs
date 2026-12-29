@@ -6,6 +6,10 @@ pub fn is_room_finalized(status: &str) -> bool {
     matches!(status, "cleared" | "retreated")
 }
 
+pub fn can_view_steps(status: &str) -> bool {
+    is_room_finalized(status)
+}
+
 pub fn xp_for_level(level: i64) -> i64 {
     120 + (level - 1) * 80
 }
@@ -142,6 +146,10 @@ mod tests {
         assert!(is_room_finalized("retreated"));
         assert!(!is_room_finalized("pending"));
         assert!(!is_room_finalized("choice_pending"));
+        assert!(can_view_steps("cleared"));
+        assert!(can_view_steps("retreated"));
+        assert!(!can_view_steps("pending"));
+        assert!(!can_view_steps("choice_pending"));
 
         let mut p = profile();
         apply_mistake_curse(&mut p, Some("sign_error"));

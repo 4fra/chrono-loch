@@ -5,7 +5,7 @@ use eframe::egui;
 use crate::db::models::{Room, RoomKind, Run};
 use crate::db::v2_models::RunBag;
 use crate::game::bag;
-use crate::game::scoring::{combo_rank, is_room_finalized};
+use crate::game::scoring::{can_view_steps, combo_rank, is_room_finalized};
 use crate::ui::ascii_widgets::{render_run_map, render_score_tally, ScoreTally};
 use crate::ui::theme::{amber_button, flat_frame, fmt_ms, AMBER, GREEN, RED, TEXT_MUTED};
 
@@ -48,6 +48,7 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
         .collect();
     let remaining = (inp.room.time_limit_sec - inp.room_elapsed_sec).max(0);
     let room_locked = is_room_finalized(&inp.room.status);
+    let steps_unlocked = can_view_steps(&inp.room.status);
     let controls_enabled = !inp.busy && !room_locked;
     let is_boss = inp.room.kind == RoomKind::Boss;
     let full_w = ui.available_width();
@@ -148,7 +149,17 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
             if ui.add_enabled(controls_enabled, egui::Button::new("HINT -20G")).clicked() {
                 action = Some(RunHudAction::RequestHint);
             }
-            if ui.button(if *inp.show_steps { "HIDE STEPS" } else { "STEPS" }).clicked() {
+            let steps_label = if !steps_unlocked {
+                "STEPS [LOCKED]"
+            } else if *inp.show_steps {
+                "HIDE STEPS"
+            } else {
+                "STEPS"
+            };
+            let steps_btn = ui
+                .add_enabled(steps_unlocked, egui::Button::new(steps_label))
+                .on_disabled_hover_text("Clear or retreat the room to reveal full solution steps.");
+            if steps_btn.clicked() {
                 *inp.show_steps = !*inp.show_steps;
             }
             if ui.add_enabled(controls_enabled, egui::Button::new("RETREAT")).clicked() {
@@ -212,7 +223,7 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
                     ui.colored_label(AMBER, egui::RichText::new(format!("H{}: {h}", i + 1)).monospace());
                 }
             }
-            if *inp.show_steps && !inp.room.solution_steps.is_empty() {
+            if steps_unlocked && *inp.show_steps && !inp.room.solution_steps.is_empty() {
                 ui.separator();
                 for (i, s) in inp.room.solution_steps.iter().enumerate() {
                     ui.colored_label(TEXT_MUTED, egui::RichText::new(format!("{}. {s}", i + 1)).monospace());
