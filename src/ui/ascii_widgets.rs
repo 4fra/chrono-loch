@@ -88,6 +88,8 @@ pub fn render_run_map(ui: &mut egui::Ui, rooms: &[Room], current_idx: usize) {
                 RoomKind::Boss => "BOSS",
                 RoomKind::Disarm => "DSM",
                 RoomKind::Spark => "SPK",
+                RoomKind::Drill => "DRL",
+                RoomKind::Exam => "EXM",
             };
             let txt = format!("[{marker} {:02} {short}]", r.room_index);
             let rt = egui::RichText::new(txt).monospace().color(col);

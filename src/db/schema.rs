@@ -137,6 +137,26 @@ pub fn migrate(conn: &Connection) -> Result<()> {
             source_ids_json TEXT NOT NULL,
             recorded_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS player_consumables (
+            item_id TEXT PRIMARY KEY,
+            quantity INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS player_streak (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            current_days INTEGER NOT NULL DEFAULT 0,
+            longest_days INTEGER NOT NULL DEFAULT 0,
+            last_active_date TEXT,
+            freezes_owned INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS run_pacts (
+            run_id TEXT PRIMARY KEY,
+            pacts_json TEXT NOT NULL DEFAULT '[]',
+            xp_mult REAL NOT NULL DEFAULT 1.0,
+            gold_mult REAL NOT NULL DEFAULT 1.0
+        );
         ",
     )?;
 
@@ -171,6 +191,10 @@ fn seed_defaults(conn: &Connection) -> Result<()> {
     conn.execute(
         "INSERT OR IGNORE INTO player_profile (id, xp, level, gold, active_curses_json, settings_json) VALUES (1, 0, 1, 60, '[]', ?1)",
         params![settings_json],
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO player_streak (id, current_days, longest_days, last_active_date, freezes_owned) VALUES (1, 0, 0, NULL, 0)",
+        [],
     )?;
 
     Ok(())
