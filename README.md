@@ -3,10 +3,11 @@
 Utilitarian native Linux desktop roguelike runner for daily mathematics and physics problem solving in Xournal++.
 
 - **Stack:** Pure Rust (`eframe`/`egui`, `rusqlite`, `tiny_http`, `rodio`, `reqwest`) + Python helpers via `uv` (`sympy`, `matplotlib`).
-- **UI:** Flat dark utilitarian interface (`0px` corner radius, `1px` borders, monospace tabular timers, compact always-on-top `[HUD]` mode).
-- **Sources:** Local `nlm` CLI (`notebooklm-mcp-cli`) with chronological lecture ranking (default: latest 6 ready sources).
+- **UI:** Flat dark utilitarian interface (`0px` corner radius, `1px` borders, monospace tabular timers, live XP bar, ASCII Run Map, animated score tally, compact always-on-top `[HUD]` mode).
+- **Sources:** Local `nlm` CLI (`notebooklm-mcp-cli`) with chronological lecture ranking, per-lecture Mastery bars (`0..100%` + `[RUST]`), and automated `ChronoLoch Progress Log` sync-back for adaptive generation.
+- **Gameplay Loop:** 4-room runs (`WARMUP -> CROSSROADS -> NEMESIS/MINIBOSS -> BOSS`), `[1-MIN SPARK]` warmup, Push Deeper / Cash Out escalating Run Bag (`1.00x -> 2.00x`), 6 passive Relics (3 equipped slots), 3 Daily Bounties, timed chests, Curses, and `RUN DEBRIEF`.
 - **Grading:** Tier 1 SymPy symbolic/SI-unit verifier; Tier 2 local Ollama Vision (`qwen3.5:9b`, Blind OCR + SymPy hybrid) or optional Gemini Vision API.
-- **Xournal++ Bridge:** Generates dual-layer dark graph `.xopp` sheets (`Quest Card` PNG on layer 1, empty `Solution` on layer 2) + companion Lua plugin.
+- **Xournal++ Bridge:** Dual-layer dark graph `.xopp` sheets (`Quest Card` PNG on layer 1, empty `Solution` on layer 2) + companion Lua plugin.
 - **Specs:** Managed with OpenSpec (`openspec/`).
 
 ## Screenshots
@@ -43,7 +44,7 @@ Open the `CFG` tab and configure your NotebookLM notebook IDs and local study fo
 | Shortcut | Action |
 | :--- | :--- |
 | `Ctrl+Alt+Return` | Save `.xopp` and submit current room (`POST /api/xopp/submit`) |
-| `Ctrl+Alt+H` | Request next Hint Scroll (`-20G` or `-1 HP`) |
+| `Ctrl+Alt+H` | Request next Hint Scroll (`-20G`, `0G` with Euler's Lens, or `-1 HP`) |
 | `Ctrl+Alt+R` | Tactical retreat (promote room to Nemesis bestiary) |
 
 ## Verification

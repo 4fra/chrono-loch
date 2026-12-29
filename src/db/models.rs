@@ -18,6 +18,7 @@ pub enum RunMode {
     Campaign,
     Arena,
     Disarm,
+    Spark,
 }
 
 impl RunMode {
@@ -26,6 +27,7 @@ impl RunMode {
             Self::Campaign => "campaign",
             Self::Arena => "arena",
             Self::Disarm => "disarm",
+            Self::Spark => "spark",
         }
     }
 
@@ -33,6 +35,7 @@ impl RunMode {
         match s {
             "arena" => Self::Arena,
             "disarm" => Self::Disarm,
+            "spark" => Self::Spark,
             _ => Self::Campaign,
         }
     }
@@ -68,6 +71,7 @@ pub enum RoomKind {
     Miniboss,
     Boss,
     Disarm,
+    Spark,
 }
 
 impl RoomKind {
@@ -82,6 +86,7 @@ impl RoomKind {
             Self::Miniboss => "miniboss",
             Self::Boss => "boss",
             Self::Disarm => "disarm",
+            Self::Spark => "spark",
         }
     }
 
@@ -96,6 +101,7 @@ impl RoomKind {
             "miniboss" => Self::Miniboss,
             "boss" => Self::Boss,
             "disarm" => Self::Disarm,
+            "spark" => Self::Spark,
             _ => Self::Warmup,
         }
     }
@@ -111,6 +117,7 @@ impl RoomKind {
             Self::Miniboss => "MINIBOSS",
             Self::Boss => "FLOOR BOSS",
             Self::Disarm => "CHEST DISARM",
+            Self::Spark => "1-MIN SPARK",
         }
     }
 }

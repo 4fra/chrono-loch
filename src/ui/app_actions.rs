@@ -8,7 +8,7 @@ use eframe::egui;
 use crate::ai::vision_judge;
 use crate::audio::{self, SoundCue};
 use crate::db::models::RunMode;
-use crate::game::{cooldowns, dungeon, nemesis, scoring};
+use crate::game::{dungeon, nemesis, scoring};
 use crate::sources::{lecture_ranker, nlm_client};
 use crate::ui::app::{ChronoLochApp, Tab};
 use crate::ui::worker::WorkerResult;
@@ -108,7 +108,11 @@ impl ChronoLochApp {
             self.feedback_ok = None;
             return;
         }
-        let cost = scoring::charge_hint(&mut self.profile, &mut run.hp_current);
+        let cost = if room.hints_used == 0 && crate::game::relics::has_equipped(&self.owned_relics, "eulers_lens") {
+            "EULER'S LENS (FREE)"
+        } else {
+            scoring::charge_hint(&mut self.profile, &mut run.hp_current)
+        };
         room.hints_used += 1;
         let _ = self.db.save_profile(&self.profile);
         let _ = self.db.update_run(run);
@@ -222,46 +226,8 @@ impl ChronoLochApp {
         });
     }
 
-    pub(crate) fn complete_active_run(&mut self) {
-        let Some((mut run, rooms)) = self.active_run.take() else { return };
-        let now = Utc::now();
-        run.status = "completed".to_string();
-        run.completed_at = Some(now.to_rfc3339());
-        let _ = self.db.update_run(&run);
-
-        if run.mode == RunMode::Campaign {
-            if let Ok(Some(mut subj)) = self.db.get_subject(&run.subject_id) {
-                cooldowns::lock_next_floor(&mut subj, self.profile.settings.cooldown_hours, now);
-                let _ = self.db.update_subject_progress(&subj);
-            }
-            if self.chests.len() < cooldowns::MAX_CHEST_SLOTS {
-                let s_count = rooms.iter().filter(|r| r.grade.as_deref() == Some("S")).count();
-                let rarity = cooldowns::roll_chest_rarity(s_count, run.floor_number);
-                let chest = cooldowns::build_chest(&run.subject_id, rarity, now);
-                let _ = self.db.upsert_chest(&chest);
-            }
-            audio::play_cue(SoundCue::Lock, self.profile.settings.muted);
-            self.status_line = format!(
-                "RUN COMPLETE // +{} XP +{}G // NEXT FLOOR LOCKED ({}H)",
-                run.xp_earned, run.gold_earned, self.profile.settings.cooldown_hours
-            );
-        } else if run.mode == RunMode::Disarm {
-            if let Some(cid) = rooms
-                .first()
-                .and_then(|r| r.nemesis_id.as_deref())
-                .and_then(|tag| tag.strip_prefix("chest:"))
-            {
-                if let Some(mut chest) = self.chests.iter().find(|c| c.id == cid).cloned() {
-                    chest.disarmed = true;
-                    let _ = self.db.upsert_chest(&chest);
-                }
-            }
-            self.status_line = "CHEST DISARMED // READY TO OPEN".to_string();
-        } else {
-            self.status_line = format!("ARENA COMPLETE // +{} XP +{}G", run.xp_earned, run.gold_earned);
-        }
-        self.reload_meta();
-        self.tab = Tab::Portal;
+    pub(crate) fn complete_active_run(&mut self, ctx: &egui::Context) {
+        self.finalize_run_with_debrief(false, ctx);
     }
 
     pub(crate) fn toggle_hud_mode(&mut self, ctx: &egui::Context) {

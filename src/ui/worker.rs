@@ -16,4 +16,5 @@ pub enum WorkerResult {
         error: Option<String>,
     },
     PluginInstalled(Result<String, String>),
+    NlmSynced(Result<String, String>),
 }

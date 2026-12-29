@@ -12,6 +12,8 @@ pub enum SoundCue {
     Hint,
     Fail,
     Lock,
+    LevelUp,
+    CashOut,
 }
 
 fn tones_for(cue: SoundCue) -> &'static [(f32, u64)] {
@@ -22,6 +24,8 @@ fn tones_for(cue: SoundCue) -> &'static [(f32, u64)] {
         SoundCue::Hint => &[(360.0, 55), (480.0, 60)],
         SoundCue::Fail => &[(220.0, 100), (165.0, 140)],
         SoundCue::Lock => &[(300.0, 60), (200.0, 110)],
+        SoundCue::LevelUp => &[(440.0, 45), (554.0, 45), (659.0, 50), (880.0, 65), (1108.0, 130)],
+        SoundCue::CashOut => &[(523.0, 40), (659.0, 40), (784.0, 50), (988.0, 90)],
     }
 }
 
