@@ -60,4 +60,7 @@ pub struct DebriefSummary {
     pub dropped_chest: Option<String>,
     pub gate_lock_hours: Option<i64>,
     pub nlm_sync_note: String,
+    pub obsidian_export_note: String,
+    pub pact_summary: String,
+    pub streak_days: i64,
 }

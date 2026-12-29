@@ -19,12 +19,13 @@ use crate::ui::portal_view::{render_portal, PortalInput};
 use crate::ui::run_hud_view::{render_run_hud, RunHudInput};
 use crate::ui::settings_view::render_settings;
 use crate::ui::shop_view::render_shop;
+use crate::ui::stats_view::render_stats;
 use crate::ui::theme::{apply_utilitarian_theme, flat_frame, AMBER, BG_BASE, BORDER, GREEN, RED, TEXT_MUTED};
 use crate::ui::worker::WorkerResult;
 use crate::xopp::ipc_server::{self, IpcEvent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tab { Portal, Run, Chests, Nemesis, Relics, Debrief, Cfg }
+pub enum Tab { Portal, Run, Chests, Nemesis, Relics, Stats, Debrief, Cfg }
 
 pub struct ChronoLochApp {
     pub(crate) db: Arc<Database>,
@@ -56,6 +57,7 @@ pub struct ChronoLochApp {
     pub(crate) worker_tx: Sender<WorkerResult>,
     pub(crate) worker_rx: Receiver<WorkerResult>,
     pub(crate) ipc_rx: Receiver<IpcEvent>,
+    pub(crate) v3: crate::ui::app_v3::V3State,
 }
 
 impl ChronoLochApp {
@@ -94,8 +96,10 @@ impl ChronoLochApp {
             show_steps: false, feedback: String::new(), feedback_ok: None,
             status_line: "READY // IPC 127.0.0.1:47321".to_string(), busy: false,
             compact_hud: false, tab: Tab::Portal, worker_tx, worker_rx, ipc_rx,
+            v3: Default::default(),
         };
         app.reload_v2_state();
+        app.reload_v3_state();
         app
     }
 
@@ -141,7 +145,7 @@ impl eframe::App for ChronoLochApp {
                         ui.separator();
                         for (t, label) in [
                             (Tab::Portal, "PORTAL"), (Tab::Run, "RUN"), (Tab::Chests, "CHESTS"),
-                            (Tab::Nemesis, "NEMESIS"), (Tab::Relics, "RELICS"), (Tab::Cfg, "CFG"),
+                            (Tab::Nemesis, "NEMESIS"), (Tab::Relics, "SHOP"), (Tab::Stats, "STATS"), (Tab::Cfg, "CFG"),
                         ] {
                             let active = self.tab == t;
                             if ui.selectable_label(active, egui::RichText::new(label).monospace()).clicked() {
@@ -151,7 +155,8 @@ impl eframe::App for ChronoLochApp {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.button("HUD").clicked() { self.toggle_hud_mode(ctx); }
                             ui.add_space(4.0);
-                            ui.monospace(format!("{} | {}G", format_xp_bar(self.profile.xp, self.profile.level), self.profile.gold));
+                            let fr = if self.v3.streak.freezes_owned > 0 { format!("[F{}]", self.v3.streak.freezes_owned) } else { String::new() };
+                            ui.monospace(format!("{} | {}G | STK:{:02}D{fr}", format_xp_bar(self.profile.xp, self.profile.level), self.profile.gold, self.v3.streak.current_days));
                         });
                     });
                 });
@@ -187,7 +192,11 @@ impl eframe::App for ChronoLochApp {
                             ranked_sources: &self.ranked_sources,
                             selected_source_ids: &mut self.selected_source_ids,
                             local_notes: &self.local_notes, mastery_list: &self.mastery_list,
-                            daily_bounties: &self.daily_bounties, profile: &self.profile,
+                            daily_bounties: &self.daily_bounties,
+                            selected_pacts: &mut self.v3.selected_pacts,
+                            exam_ready: self.v3.subject_stats.exam_ready(),
+                            exam_progress_label: &self.v3.subject_stats.exam_progress_label(),
+                            profile: &self.profile,
                             busy: self.busy,
                             has_active_run: self.active_run.is_some(),
                         },
@@ -198,13 +207,22 @@ impl eframe::App for ChronoLochApp {
                 }
                 Tab::Run => {
                     let has_vision = self.vision_enabled();
+                    let ollama_step = self.profile.settings.vision_provider == "ollama"
+                        && !self.profile.settings.ollama_model.trim().is_empty();
                     let act = match &self.active_run {
                         Some((run, rooms)) => rooms.get(self.current_room_idx).and_then(|room| {
+                            let dd = self.v3.double_down_room_id.as_deref() == Some(room.id.as_str());
                             render_run_hud(
                                 ui,
                                 RunHudInput {
                                     run, rooms, room, current_idx: self.current_room_idx,
                                     active_bag: self.active_bag.as_ref(), score_tally: self.score_tally.as_ref(),
+                                    consumables: &self.v3.consumables,
+                                    active_pacts: &self.v3.active_run_pacts,
+                                    freeze_bonus_sec: self.v3.room_freeze_bonus_sec,
+                                    double_down_active: dd,
+                                    run_elapsed_sec: self.v3.run_started_at.elapsed().as_secs() as i64,
+                                    ollama_step_check_ready: ollama_step,
                                     answer_input: &mut self.answer_input,
                                     room_elapsed_sec: self.room_started_at.elapsed().as_secs() as i64,
                                     show_steps: &mut self.show_steps,
@@ -233,7 +251,13 @@ impl eframe::App for ChronoLochApp {
                     }
                 }
                 Tab::Nemesis => render_nemesis(ui, &self.enemies),
-                Tab::Relics => if let Some(a) = render_shop(ui, self.profile.gold, &self.owned_relics) { self.handle_shop_action(a); },
+                Tab::Relics => if let Some(a) = render_shop(ui, self.profile.gold, &self.owned_relics, &self.v3.consumables, self.v3.streak.freezes_owned) { self.handle_shop_action(a); },
+                Tab::Stats => {
+                    let sname = self.subjects.get(self.selected_subject_idx).map(|s| s.name.as_str()).unwrap_or("Subject");
+                    if let Some(crate::ui::stats_view::StatsAction::SnipeWeakest) = render_stats(ui, sname, &self.v3.subject_stats, self.busy, !self.selected_source_ids.is_empty()) {
+                        self.trigger_start_drill(ctx);
+                    }
+                }
                 Tab::Debrief => match self.debrief.as_ref() {
                     Some(d) if render_debrief(ui, d) => { self.debrief = None; self.tab = Tab::Portal; }
                     None => self.tab = Tab::Portal,

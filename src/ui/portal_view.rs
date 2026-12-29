@@ -5,7 +5,7 @@ use eframe::egui;
 
 use crate::db::models::{PlayerProfile, Subject};
 use crate::db::v2_models::{DailyBounty, LectureMastery};
-use crate::game::{bounties, cooldowns, mastery};
+use crate::game::{bounties, cooldowns, mastery, pacts};
 use crate::sources::lecture_ranker::RankedSource;
 use crate::sources::local_notes::LocalNote;
 use crate::ui::ascii_widgets::ascii_bar;
@@ -19,6 +19,9 @@ pub struct PortalInput<'a> {
     pub local_notes: &'a [LocalNote],
     pub mastery_list: &'a [LectureMastery],
     pub daily_bounties: &'a [DailyBounty],
+    pub selected_pacts: &'a mut HashSet<String>,
+    pub exam_ready: bool,
+    pub exam_progress_label: &'a str,
     pub profile: &'a PlayerProfile,
     pub busy: bool,
     pub has_active_run: bool,
@@ -30,6 +33,7 @@ pub enum PortalAction {
     StartCampaign,
     StartArena,
     StartSpark,
+    StartExam,
     ResumeRun,
     SubjectChanged,
     ClaimBounty(String),
@@ -112,8 +116,31 @@ pub fn render_portal(ui: &mut egui::Ui, inp: PortalInput<'_>) -> Option<PortalAc
             if ui.add_enabled(can_any, egui::Button::new("1-MIN SPARK")).clicked() {
                 action = Some(PortalAction::StartSpark);
             }
+            let can_exam = can_any && (inp.exam_ready || inp.profile.settings.dev_bypass_cooldown);
+            let exam_btn = ui
+                .add_enabled(can_exam, egui::Button::new("EXAM BOSS (6 RM / 45M)"))
+                .on_disabled_hover_text(inp.exam_progress_label);
+            if exam_btn.clicked() {
+                action = Some(PortalAction::StartExam);
+            }
             if inp.has_active_run && amber_button(ui, "RESUME ACTIVE RUN").clicked() {
                 action = Some(PortalAction::ResumeRun);
+            }
+        });
+
+        ui.add_space(3.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(TEXT_MUTED, egui::RichText::new("HEAT PACTS:").monospace());
+            for def in pacts::PACT_CATALOG {
+                let mut on = inp.selected_pacts.contains(def.id);
+                if ui.checkbox(&mut on, egui::RichText::new(format!("{} {}", def.name, def.bonus_label)).monospace()).changed() {
+                    if on { inp.selected_pacts.insert(def.id.to_string()); } else { inp.selected_pacts.remove(def.id); }
+                }
+            }
+            if !inp.selected_pacts.is_empty() {
+                let list: Vec<String> = inp.selected_pacts.iter().cloned().collect();
+                let (xm, gm) = pacts::compute_multipliers(&list);
+                ui.colored_label(AMBER, egui::RichText::new(format!("-> XP x{xm:.2} G x{gm:.2}")).monospace().strong());
             }
         });
     });

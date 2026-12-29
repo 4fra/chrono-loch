@@ -42,6 +42,10 @@ impl ChronoLochApp {
                     self.active_run = Some((run, rooms));
                     self.current_room_idx = 0;
                     self.room_started_at = Instant::now();
+                    self.v3.run_started_at = Instant::now();
+                    self.v3.room_freeze_bonus_sec = 0;
+                    self.v3.double_down_room_id = None;
+                    self.reload_v3_state();
                     self.answer_input.clear();
                     self.feedback.clear();
                     self.tab = Tab::Run;
@@ -80,6 +84,7 @@ impl ChronoLochApp {
                     if let Some(ref mut d) = self.debrief { d.nlm_sync_note = format!("WARN: {e}"); }
                     self.status_line = format!("WARN // NLM SYNC: {e}");
                 }
+                other => self.handle_v3_worker(other, ctx),
             }
         }
     }
@@ -170,12 +175,13 @@ impl ChronoLochApp {
 
     pub(crate) fn handle_portal_action(&mut self, act: PortalAction, ctx: &egui::Context) {
         match act {
-            PortalAction::SubjectChanged => { self.reload_local_notes(); self.reload_v2_state(); }
+            PortalAction::SubjectChanged => { self.reload_local_notes(); self.reload_v2_state(); self.reload_v3_state(); }
             PortalAction::RefreshSources => self.trigger_refresh_sources(ctx),
             PortalAction::SyncNlm => self.trigger_sync_nlm(ctx),
             PortalAction::StartCampaign => self.trigger_start_run(RunMode::Campaign, None, ctx),
             PortalAction::StartArena => self.trigger_start_run(RunMode::Arena, None, ctx),
             PortalAction::StartSpark => self.trigger_start_spark(ctx),
+            PortalAction::StartExam => self.trigger_start_exam(ctx),
             PortalAction::ResumeRun => self.tab = Tab::Run,
             PortalAction::ClaimBounty(id) => self.handle_claim_bounty(&id),
         }
@@ -186,6 +192,8 @@ impl ChronoLochApp {
             RunHudAction::PickCrossroads(i) => self.handle_pick_crossroads(i, ctx),
             RunHudAction::CheckSympy => self.trigger_check_sympy(ctx),
             RunHudAction::CheckVision => self.trigger_check_vision(ctx),
+            RunHudAction::StepCheck => self.trigger_step_check(ctx),
+            RunHudAction::UseConsumable(id) => self.handle_use_consumable(&id, ctx),
             RunHudAction::RequestHint => self.handle_hint(),
             RunHudAction::Retreat => self.handle_retreat(),
             RunHudAction::OpenXopp => {
@@ -202,6 +210,7 @@ impl ChronoLochApp {
                         self.current_room_idx += 1;
                         self.answer_input.clear(); self.feedback.clear();
                         self.show_steps = false; self.score_tally = None;
+                        self.v3.room_freeze_bonus_sec = 0; self.v3.double_down_room_id = None;
                         self.room_started_at = Instant::now();
                     }
                 }
@@ -268,6 +277,7 @@ impl ChronoLochApp {
                     ctx.request_repaint();
                 });
             }
+            SettingsAction::InstallDesktop => self.handle_install_desktop(ctx),
         }
     }
 }

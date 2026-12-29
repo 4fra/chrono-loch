@@ -115,3 +115,43 @@ pub fn render_score_tally(ui: &mut egui::Ui, tally: &ScoreTally) {
     );
     ui.colored_label(GREEN, egui::RichText::new(line).monospace().strong());
 }
+
+pub fn render_consumables_bar(
+    ui: &mut egui::Ui,
+    consumables: &[(String, i64)],
+    enabled: bool,
+    double_down_active: bool,
+) -> Option<String> {
+    use crate::game::consumables::{quantity_of, CONSUMABLE_CATALOG};
+    let mut used = None;
+    let has_any = CONSUMABLE_CATALOG.iter().any(|c| quantity_of(consumables, c.id) > 0);
+    if !has_any && !double_down_active {
+        return None;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.colored_label(TEXT_MUTED, egui::RichText::new("USE:").monospace());
+        for def in CONSUMABLE_CATALOG {
+            let qty = quantity_of(consumables, def.id);
+            if qty > 0 {
+                let short = match def.id {
+                    "time_freeze" => "FREEZE",
+                    "shield_patch" => "PATCH",
+                    "reroll" => "REROLL",
+                    "double_down" => "2X",
+                    _ => def.name,
+                };
+                if ui
+                    .add_enabled(enabled, egui::Button::new(format!("{short} x{qty}")))
+                    .on_hover_text(def.effect)
+                    .clicked()
+                {
+                    used = Some(def.id.to_string());
+                }
+            }
+        }
+        if double_down_active {
+            ui.colored_label(AMBER, egui::RichText::new("[2X ARMED]").monospace().strong());
+        }
+    });
+    used
+}

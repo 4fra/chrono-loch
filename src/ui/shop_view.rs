@@ -1,23 +1,29 @@
 use eframe::egui;
 
+use crate::game::consumables::{quantity_of, CONSUMABLE_CATALOG, MAX_STREAK_FREEZES, STREAK_FREEZE_COST};
 use crate::game::relics::{can_equip_more, equipped_count, MAX_EQUIPPED_RELICS, RELIC_CATALOG};
 use crate::ui::theme::{amber_button, flat_frame, AMBER, GREEN, TEXT_MUTED};
 
 pub enum ShopAction {
     Buy(String),
     ToggleEquip(String),
+    BuyConsumable(String),
+    BuyStreakFreeze,
 }
 
 pub fn render_shop(
     ui: &mut egui::Ui,
     gold: i64,
     owned: &[(String, bool)],
+    consumables: &[(String, i64)],
+    freezes_owned: i64,
 ) -> Option<ShopAction> {
     let mut action = None;
     let eq_count = equipped_count(owned);
+    let full_w = ui.available_width();
 
     flat_frame().show(ui, |ui| {
-        ui.set_min_width(ui.available_width() - 16.0);
+        ui.set_min_width(full_w - 16.0);
         ui.horizontal(|ui| {
             ui.colored_label(
                 AMBER,
@@ -75,6 +81,50 @@ pub fn render_shop(
                     }
                     ui.end_row();
                 }
+            });
+    });
+
+    ui.add_space(4.0);
+    flat_frame().show(ui, |ui| {
+        ui.set_min_width(full_w - 16.0);
+        ui.colored_label(AMBER, egui::RichText::new("CONSUMABLES & STREAK PROTECTION").monospace().strong());
+        ui.separator();
+
+        egui::Grid::new("consumables_grid")
+            .striped(true)
+            .spacing([14.0, 6.0])
+            .show(ui, |ui| {
+                ui.monospace("ITEM");
+                ui.monospace("EFFECT");
+                ui.monospace("OWNED");
+                ui.monospace("ACTION");
+                ui.end_row();
+
+                for def in CONSUMABLE_CATALOG {
+                    let qty = quantity_of(consumables, def.id);
+                    ui.colored_label(AMBER, egui::RichText::new(def.name).monospace().strong());
+                    ui.monospace(def.effect);
+                    ui.monospace(format!("x{qty}"));
+                    let afford = gold >= def.cost_gold;
+                    if ui.add_enabled(afford, egui::Button::new(format!("BUY {}G", def.cost_gold))).clicked() {
+                        action = Some(ShopAction::BuyConsumable(def.id.to_string()));
+                    }
+                    ui.end_row();
+                }
+
+                ui.colored_label(AMBER, egui::RichText::new("STREAK FREEZE").monospace().strong());
+                ui.monospace("Protects daily streak if 1 UTC day is missed");
+                ui.monospace(format!("{freezes_owned}/{MAX_STREAK_FREEZES}"));
+                let can_buy = gold >= STREAK_FREEZE_COST && freezes_owned < MAX_STREAK_FREEZES;
+                let lbl = if freezes_owned >= MAX_STREAK_FREEZES {
+                    "MAXED".to_string()
+                } else {
+                    format!("BUY {STREAK_FREEZE_COST}G")
+                };
+                if ui.add_enabled(can_buy, egui::Button::new(lbl)).clicked() {
+                    action = Some(ShopAction::BuyStreakFreeze);
+                }
+                ui.end_row();
             });
     });
 
