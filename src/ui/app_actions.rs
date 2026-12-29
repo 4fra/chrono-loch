@@ -195,6 +195,44 @@ impl ChronoLochApp {
         });
     }
 
+    pub(crate) fn handle_redraw_card(&mut self, ctx: &egui::Context) {
+        let Some((ref run, ref rooms)) = self.active_run else { return };
+        let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
+        let run_clone = run.clone();
+        let mut rooms_clone = rooms.clone();
+        let total = rooms_clone.len();
+        let orientation = self.profile.settings.page_orientation.clone();
+        let runs_dir = self.profile.settings.runs_dir.clone();
+        let tx = self.worker_tx.clone();
+        let ctx = ctx.clone();
+        self.busy = true;
+        self.status_line = "WORKING // REDRAWING QUEST CARD + XOPP...".to_string();
+        thread::spawn(move || {
+            let cards_dir = PathBuf::from(&runs_dir).join(&run_clone.id).join("cards");
+            let png_res = dungeon::render_room_card_png(&room, total, &cards_dir);
+            let (card_path, xopp_path, error) = match png_res {
+                Ok(png) => {
+                    let path_str = png.to_string_lossy().to_string();
+                    if let Some(r) = rooms_clone.iter_mut().find(|x| x.id == room.id) {
+                        r.card_png_path = path_str.clone();
+                    }
+                    match dungeon::rebuild_run_xopp(&run_clone, &rooms_clone, &orientation, &runs_dir) {
+                        Ok(xp) => (path_str, xp.to_string_lossy().to_string(), None),
+                        Err(e) => (path_str, String::new(), Some(e)),
+                    }
+                }
+                Err(e) => (String::new(), String::new(), Some(e)),
+            };
+            let _ = tx.send(WorkerResult::CardRebuilt {
+                room_id: room.id,
+                card_png_path: card_path,
+                xopp_path,
+                error,
+            });
+            ctx.request_repaint();
+        });
+    }
+
     pub(crate) fn complete_active_run(&mut self) {
         let Some((mut run, rooms)) = self.active_run.take() else { return };
         let now = Utc::now();

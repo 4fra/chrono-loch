@@ -19,7 +19,7 @@ use crate::xopp::ipc_server::IpcEvent;
 use crate::xopp::launcher;
 
 impl ChronoLochApp {
-    pub(crate) fn poll_worker(&mut self) {
+    pub(crate) fn poll_worker(&mut self, ctx: &egui::Context) {
         while let Ok(msg) = self.worker_rx.try_recv() {
             self.busy = false;
             match msg {
@@ -48,10 +48,15 @@ impl ChronoLochApp {
                 WorkerResult::RunGenerated(Err(e)) => self.status_line = format!("ERR // {e}"),
                 WorkerResult::Judged { room_id, result } => self.apply_judge_result(&room_id, result),
                 WorkerResult::CardRebuilt { room_id, card_png_path, xopp_path, error } => {
+                    if !card_png_path.is_empty() {
+                        ctx.forget_image(&format!("file://{card_png_path}"));
+                    }
                     if let Some((ref mut run, ref mut rooms)) = self.active_run {
                         if let Some(r) = rooms.iter_mut().find(|x| x.id == room_id) {
-                            r.card_png_path = card_png_path;
-                            let _ = self.db.update_room(r);
+                            if !card_png_path.is_empty() {
+                                r.card_png_path = card_png_path;
+                                let _ = self.db.update_room(r);
+                            }
                         }
                         if !xopp_path.is_empty() {
                             run.xopp_path = xopp_path;
@@ -60,7 +65,7 @@ impl ChronoLochApp {
                     }
                     self.status_line = error
                         .map(|e| format!("WARN // {e}"))
-                        .unwrap_or_else(|| "CROSSROADS LOCKED // REOPEN XOPP TO REFRESH".into());
+                        .unwrap_or_else(|| "OK // CARD & XOPP UPDATED".into());
                 }
                 WorkerResult::PluginInstalled(Ok(msg)) => self.status_line = format!("OK // {msg}"),
                 WorkerResult::PluginInstalled(Err(e)) => self.status_line = format!("ERR // {e}"),
@@ -172,6 +177,7 @@ impl ChronoLochApp {
                     }
                 }
             }
+            RunHudAction::RedrawCard => self.handle_redraw_card(ctx),
             RunHudAction::NextRoom => {
                 if let Some((_, ref rooms)) = self.active_run {
                     if self.current_room_idx + 1 < rooms.len() {

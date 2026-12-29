@@ -43,13 +43,13 @@ pub fn apply_utilitarian_theme(ctx: &egui::Context) {
 
     let mut style = (*ctx.style()).clone();
     style.visuals = visuals;
-    style.spacing.item_spacing = egui::vec2(6.0, 5.0);
-    style.spacing.button_padding = egui::vec2(8.0, 4.0);
-    style.spacing.window_margin = egui::Margin::same(8);
-    style.text_styles.insert(TextStyle::Body, FontId::proportional(13.0));
+    style.spacing.item_spacing = egui::vec2(6.0, 4.0);
+    style.spacing.button_padding = egui::vec2(6.0, 3.0);
+    style.spacing.window_margin = egui::Margin::same(6);
+    style.text_styles.insert(TextStyle::Body, FontId::monospace(12.5));
     style.text_styles.insert(TextStyle::Button, FontId::monospace(12.0));
     style.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));
-    style.text_styles.insert(TextStyle::Heading, FontId::monospace(15.0));
+    style.text_styles.insert(TextStyle::Heading, FontId::monospace(14.0));
     style.text_styles.insert(TextStyle::Small, FontId::monospace(11.0));
     ctx.set_style(style);
 }

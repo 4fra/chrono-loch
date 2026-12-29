@@ -126,7 +126,7 @@ impl ChronoLochApp {
 
 impl eframe::App for ChronoLochApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.poll_worker();
+        self.poll_worker(ctx);
         self.poll_ipc(ctx);
         ctx.request_repaint_after(Duration::from_secs(1));
 
@@ -158,8 +158,9 @@ impl eframe::App for ChronoLochApp {
                             if ui.button("HUD").clicked() {
                                 self.toggle_hud_mode(ctx);
                             }
+                            ui.add_space(4.0);
                             ui.monospace(format!(
-                                "LVL {} | {} XP | {}G",
+                                "L{}|{}XP|{}G",
                                 self.profile.level, self.profile.xp, self.profile.gold
                             ));
                         });
