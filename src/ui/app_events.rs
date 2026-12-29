@@ -81,6 +81,11 @@ impl ChronoLochApp {
         };
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) else { return };
+        if scoring::is_room_finalized(&room.status) {
+            self.feedback = "Pokoj juz zamkniety — nagroda zostala juz przyznana. Przejdz do NEXT ROOM.".to_string();
+            self.feedback_ok = None;
+            return;
+        }
         room.grade = Some(res.grade.clone());
         room.time_spent_sec = self.room_started_at.elapsed().as_secs() as i64;
         if res.is_correct {
@@ -198,6 +203,9 @@ impl ChronoLochApp {
         match act {
             ChestsAction::OpenChest(id) => {
                 if let Some(mut c) = self.chests.iter().find(|x| x.id == id).cloned() {
+                    if c.opened_at.is_some() {
+                        return;
+                    }
                     let (xp, gold, summary) = cooldowns::chest_reward(c.rarity);
                     c.opened_at = Some(Utc::now().to_rfc3339());
                     c.reward_summary = Some(summary.clone());

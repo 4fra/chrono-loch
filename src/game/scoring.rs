@@ -2,6 +2,10 @@ use crate::db::models::{Curse, PlayerProfile, RoomKind};
 
 pub const HINT_GOLD_COST: i64 = 20;
 
+pub fn is_room_finalized(status: &str) -> bool {
+    matches!(status, "cleared" | "retreated")
+}
+
 pub fn xp_for_level(level: i64) -> i64 {
     120 + (level - 1) * 80
 }
@@ -133,6 +137,10 @@ mod tests {
         assert_eq!(combo_rank(0), "D");
         assert_eq!(combo_rank(4), "S");
         assert_eq!(combo_rank(9), "SSS");
+        assert!(is_room_finalized("cleared"));
+        assert!(is_room_finalized("retreated"));
+        assert!(!is_room_finalized("pending"));
+        assert!(!is_room_finalized("choice_pending"));
 
         let mut p = profile();
         apply_mistake_curse(&mut p, Some("sign_error"));

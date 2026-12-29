@@ -65,6 +65,11 @@ impl ChronoLochApp {
     pub(crate) fn trigger_check_sympy(&mut self, ctx: &egui::Context) {
         let Some((_, ref rooms)) = self.active_run else { return };
         let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
+        if scoring::is_room_finalized(&room.status) {
+            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback_ok = None;
+            return;
+        }
         let ans = self.answer_input.clone();
         if ans.trim().is_empty() {
             self.feedback = "Enter an answer first (or use VISION).".to_string();
@@ -93,6 +98,11 @@ impl ChronoLochApp {
     pub(crate) fn handle_hint(&mut self) {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
+        if scoring::is_room_finalized(&room.status) {
+            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback_ok = None;
+            return;
+        }
         if (room.hints_used as usize) >= room.hints.len() {
             self.feedback = "All hint scrolls already revealed.".to_string();
             self.feedback_ok = None;
@@ -111,6 +121,11 @@ impl ChronoLochApp {
     pub(crate) fn handle_retreat(&mut self) {
         let Some((ref mut run, ref mut rooms)) = self.active_run else { return };
         let Some(room) = rooms.get_mut(self.current_room_idx) else { return };
+        if scoring::is_room_finalized(&room.status) {
+            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback_ok = None;
+            return;
+        }
         let existing = self.enemies.iter().find(|n| Some(&n.id) == room.nemesis_id.as_ref());
         let promoted = nemesis::promote_room_to_nemesis(&run.subject_id, room, existing, Utc::now());
         let _ = self.db.upsert_nemesis(&promoted);

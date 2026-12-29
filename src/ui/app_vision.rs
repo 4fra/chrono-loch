@@ -5,6 +5,7 @@ use eframe::egui;
 
 use crate::ai::ollama_judge::{self, OllamaJudgeRequest};
 use crate::ai::vision_judge;
+use crate::game::scoring;
 use crate::ui::app::ChronoLochApp;
 use crate::ui::worker::WorkerResult;
 use crate::xopp::launcher;
@@ -13,6 +14,11 @@ impl ChronoLochApp {
     pub(crate) fn trigger_check_vision(&mut self, ctx: &egui::Context) {
         let Some((ref run, ref rooms)) = self.active_run else { return };
         let Some(room) = rooms.get(self.current_room_idx).cloned() else { return };
+        if scoring::is_room_finalized(&room.status) {
+            self.feedback = "Pokoj juz zakonczony — kliknij NEXT ROOM / FINISH RUN.".to_string();
+            self.feedback_ok = None;
+            return;
+        }
         let provider = self.profile.settings.vision_provider.clone();
         if provider == "off" {
             self.feedback = "Vision wylaczone w CFG.".to_string();

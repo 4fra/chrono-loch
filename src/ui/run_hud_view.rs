@@ -3,7 +3,7 @@ use std::path::Path;
 use eframe::egui;
 
 use crate::db::models::{Room, RoomKind, Run};
-use crate::game::scoring::combo_rank;
+use crate::game::scoring::{combo_rank, is_room_finalized};
 use crate::ui::theme::{amber_button, flat_frame, fmt_ms, AMBER, GREEN, RED, TEXT_MUTED};
 
 pub struct RunHudInput<'a> {
@@ -39,6 +39,8 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
         .map(|i| if i < inp.run.hp_current { '#' } else { '-' })
         .collect();
     let remaining = (inp.room.time_limit_sec - inp.room_elapsed_sec).max(0);
+    let room_locked = is_room_finalized(&inp.room.status);
+    let controls_enabled = !inp.busy && !room_locked;
     let full_w = ui.available_width();
 
     // 1. Always-visible status strip.
@@ -63,6 +65,12 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
             ui.separator();
             let t_color = if remaining == 0 { RED } else { AMBER };
             ui.colored_label(t_color, egui::RichText::new(fmt_ms(remaining)).monospace().strong());
+            if room_locked {
+                ui.separator();
+                let tag = if inp.room.status == "cleared" { "[CLEARED]" } else { "[RETREATED]" };
+                let tag_col = if inp.room.status == "cleared" { GREEN } else { RED };
+                ui.colored_label(tag_col, egui::RichText::new(tag).monospace().strong());
+            }
             if inp.compact_hud && ui.button("HUB").clicked() {
                 action = Some(RunHudAction::ToggleHud);
             }
@@ -106,24 +114,24 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
                     .font(egui::TextStyle::Monospace),
             );
             let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (amber_button(ui, "CHECK").clicked() || enter) && !inp.busy {
+            if (ui.add_enabled(controls_enabled, egui::Button::new(egui::RichText::new("CHECK").color(if controls_enabled { AMBER } else { TEXT_MUTED }).strong().monospace())).clicked() || enter) && controls_enabled {
                 action = Some(RunHudAction::CheckSympy);
             }
             if inp.has_vision
-                && ui.add_enabled(!inp.busy, egui::Button::new("VISION")).clicked()
+                && ui.add_enabled(controls_enabled, egui::Button::new("VISION")).clicked()
             {
                 action = Some(RunHudAction::CheckVision);
             }
         });
 
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!inp.busy, egui::Button::new("HINT -20G")).clicked() {
+            if ui.add_enabled(controls_enabled, egui::Button::new("HINT -20G")).clicked() {
                 action = Some(RunHudAction::RequestHint);
             }
             if ui.button(if *inp.show_steps { "HIDE STEPS" } else { "STEPS" }).clicked() {
                 *inp.show_steps = !*inp.show_steps;
             }
-            if ui.add_enabled(!inp.busy, egui::Button::new("RETREAT")).clicked() {
+            if ui.add_enabled(controls_enabled, egui::Button::new("RETREAT")).clicked() {
                 action = Some(RunHudAction::Retreat);
             }
             if ui.button("OPEN XOPP").clicked() {
@@ -132,7 +140,7 @@ pub fn render_run_hud(ui: &mut egui::Ui, inp: RunHudInput<'_>) -> Option<RunHudA
             if !inp.compact_hud && ui.add_enabled(!inp.busy, egui::Button::new("REDRAW")).clicked() {
                 action = Some(RunHudAction::RedrawCard);
             }
-            if inp.room.status == "cleared" || inp.room.status == "retreated" {
+            if room_locked {
                 let is_last = inp.room.room_index as usize >= inp.total_rooms;
                 let lbl = if is_last { "FINISH RUN" } else { "NEXT ROOM" };
                 if amber_button(ui, lbl).clicked() {
